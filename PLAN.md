@@ -97,8 +97,11 @@ webRequest.onCompleted ──► normalise IP ──► TabState (storage.sessio
 **Background** is the only place with logic. All listeners are registered
 synchronously in `main()`. In-memory maps are a cache; `storage.session` is
 the source of truth per tab; writes are debounced (~500 ms) and data is
-rehydrated lazily on wake. `tabs.onRemoved` deletes state, `tabs.onReplaced`
-moves it (Chrome prerender). Requests with `tabId === -1` are ignored.
+rehydrated lazily on wake. State is created only on a `main_frame` request;
+events for a tab without state are ignored ("no data, reload").
+`tabs.onRemoved` deletes state; `tabs.onReplaced` (Chrome prerender) drops the
+removed tab's state — the added tab shows a different page, so moving it would
+show wrong data (verify in step 15). Requests with `tabId === -1` are ignored.
 
 **Resolver.** Normalise IP (IPv4-mapped IPv6, brackets, case). Private ranges
 (RFC1918, `127/8`, `::1`, `fc00::/7`, `169.254/16`, `100.64/10`) → `local`, no
@@ -155,11 +158,13 @@ The popup gets the tab with `tabs.query({ active: true, currentWindow: true })`
 ```ts
 // storage.session — one key per tab
 `tab:${tabId}`: {
-  pageUrl: string; pageHost: string; startedAt: number;
-  hosts: Record<string, { ips: string[]; count: number }>;  // ips capped per host
+  pageHost: string; startedAt: number;
+  requests: [host: string, ip: string, count: number][];  // per (host, IP) pair
   noIpCount: number;   // cached / service worker responses
   errorCount: number;  // onErrorOccurred (blocked, network)
 }
+// In memory the rows are Map<host, Map<ip, count>>: hosts come from the web,
+// and a plain-object key "__proto__" would be prototype pollution.
 
 // storage.local — cache
 prefixCache: Record<string /* BGP prefix, CIDR */, {
@@ -240,6 +245,9 @@ sovereignty-meter/
 │  ├─ classify.ts    # region lists, classification
 │  ├─ operators.ts   # curated ASN → class table
 │  ├─ aggregate.ts   # TabState → TabReport
+│  ├─ tab-state.ts   # per-tab counters, stored form + validation (pure)
+│  ├─ tab-store.ts   # memory cache ↔ storage.session, debounced writes
+│  ├─ guards.ts      # shared type guards
 │  ├─ messages.ts
 │  └─ storage.ts
 ├─ tests/            # node:test, pure utils only
@@ -269,8 +277,8 @@ Workshop).
 | SPA navigation | No new `main_frame` → accumulates; documented limitation |
 | bfcache back navigation | Shows last loaded page's data; documented |
 | Blocked by ad blocker | `onErrorOccurred` → `errorCount` |
-| Prerender tab swap | `tabs.onReplaced` moves state |
-| Thousands of requests | Cap IPs per host; counters keep counting; throttle badge |
+| Prerender tab swap | `tabs.onReplaced` drops the removed tab's state; verify Chrome's prerender `tabId` behaviour |
+| Thousands of requests | One counter per (host, IP) pair, so size grows with distinct pairs, not requests; no cap yet (revisit in step 15); throttle badge |
 
 ## 8. Steps
 
@@ -318,7 +326,8 @@ and a short note of what Kiril should be able to explain.
 - [x] Step 3 — classification, operators
 - [x] Step 4 — RIPEstat client
 - [x] Step 5 — cache (pure functions; loading/saving comes with step 6–7)
-- [ ] Step 6 — background collection
+- [x] Step 6 — background collection
+- [ ] Step 7 — resolver wiring, aggregation
 
 ## 10. Findings
 
@@ -331,12 +340,18 @@ ripe93.ripe.net. Not run: Chrome, and `network-info` per page (so ASNs per
 page are not measured yet). Zen may block trackers on its own; vanilla
 Firefox could differ.
 
+- **Firefox sends `ip: null`** for cached responses, while the (Chrome-based)
+  types say `ip?: string`. Treat browser-provided fields as `unknown` and
+  narrow with `typeof`; found when step 6 crashed on `null.trim()`.
 - **No IP ⇒ from cache.** `!ip && !fromCache` never happened. The reverse does
   not hold: some `fromCache` responses still carry `ip` (dnevnik 18 of 45).
 - **No-IP share is large on repeat visits:** dnevnik 27/57, youtube 13/38;
   1/22 on a mostly fresh load. The "no IP" category will be visible in the UI.
   Open idea: a cached request to a host whose IP we already saw in the same
   tab inherits that IP (`hosts` already stores it).
+- **Step 6 in Firefox, classroom.google.com:** 35 requests with an IP (10
+  hosts, 10 IPs) vs 73 without — 68% no-IP (cache + the app's service
+  worker), plus 17 errors. `storage.session` works in MV2.
 - **Few distinct IPs per page:** 1–5 (3–7 hosts) on the tested sites, so
   lookups are cheap and the cache will absorb most.
 - **IPv6: 0 everywhere**, probably because the test network has none. Test the

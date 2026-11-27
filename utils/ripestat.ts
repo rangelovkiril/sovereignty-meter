@@ -5,6 +5,7 @@
 // flight (RIPEstat allows 8 per IP); identical requests in flight are shared;
 // timeout and backoff on errors; every response is validated before use.
 
+import { isRecord } from './guards.ts';
 import { cidrContains, formatCidr, hostPrefix, parseCidr, parseIp } from './ip.ts';
 
 const BASE_URL = 'https://stat.ripe.net/data';
@@ -146,10 +147,6 @@ function sleep(ms: number): Promise<void> {
 }
 
 // --- Validation: everything is `unknown` until checked ------------------------
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 function invalid(what: string): RipestatError {
   return new RipestatError('invalid', `unexpected ${what} response`);
