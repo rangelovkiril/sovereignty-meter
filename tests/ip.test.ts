@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 
 import {
   cidrContains,
+  coveringPrefixes,
   formatCidr,
+  hostPrefix,
   isPrivate,
   normalizeIp,
   parseCidr,
@@ -125,4 +127,24 @@ test('isPrivate covers local ranges and their edges', () => {
   for (const text of ['172.32.0.1', '100.128.0.1', '8.8.8.8', '1.1.1.1', '2606:4700::1111', 'fec0::1']) {
     assert.ok(!isPrivate(ip(text)), `expected ${text} to be public`);
   }
+});
+
+test('coveringPrefixes lists every containing prefix, longest first', () => {
+  const v4 = coveringPrefixes(ip('1.2.3.4'));
+  assert.equal(v4.length, 33);
+  assert.deepEqual(v4.slice(0, 4), ['1.2.3.4/32', '1.2.3.4/31', '1.2.3.4/30', '1.2.3.0/29']);
+  assert.ok(v4.includes('1.2.3.0/24'));
+  assert.equal(v4.at(-1), '0.0.0.0/0');
+
+  const v6 = coveringPrefixes(ip('2606:4700:4700::1111'));
+  assert.equal(v6.length, 129);
+  assert.equal(v6[0], '2606:4700:4700::1111/128');
+  assert.ok(v6.includes('2606:4700:4700::/48'));
+  assert.equal(v6.at(-1), '::/0');
+});
+
+test('hostPrefix is the single-address prefix', () => {
+  assert.equal(hostPrefix(ip('1.2.3.4')), '1.2.3.4/32');
+  assert.equal(hostPrefix(ip('::ffff:1.2.3.4')), '1.2.3.4/32');
+  assert.equal(hostPrefix(ip('2001:DB8::1')), '2001:db8::1/128');
 });

@@ -1,0 +1,91 @@
+// Local cache of RIPEstat answers, so most IPs never reach the API.
+// Pure functions over plain objects (JSON-serializable, as they live in
+// storage.local); loading and saving happen elsewhere. `now` is a parameter,
+// so time is easy to control in tests.
+
+import { coveringPrefixes, type Ip } from './ip.ts';
+
+export const OK_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
+export const ERROR_TTL_MS = 10 * 60 * 1000; // 10 minutes: negative cache
+export const MAX_ENTRIES = 5000; // per cache
+
+export interface CacheEntry {
+  fetchedAt: number; // Date.now() when the answer arrived
+  status: 'ok' | 'error';
+}
+
+/** network-info, keyed by the announced BGP prefix. */
+export interface PrefixEntry extends CacheEntry {
+  originAsns: number[];
+}
+
+/** maxmind-geo-lite, keyed by the MaxMind sub-prefix. */
+export interface GeoEntry extends CacheEntry {
+  country: string | null;
+}
+
+/** as-overview + rir-stats-country, keyed by the ASN as a string. */
+export interface AsnEntry extends CacheEntry {
+  holder: string | null;
+  regCountry: string | null;
+}
+
+export type Lookup<T> =
+  | { kind: 'hit'; key: string; entry: T }
+  | { kind: 'failed' } // a recent lookup failed: don't ask again yet
+  | { kind: 'miss' }; // nothing usable: ask RIPEstat
+
+export function isFresh(entry: CacheEntry, now: number): boolean {
+  const ttl = entry.status === 'ok' ? OK_TTL_MS : ERROR_TTL_MS;
+  return now - entry.fetchedAt < ttl;
+}
+
+/**
+ * Longest-prefix match: try every prefix containing the IP, longest first, as
+ * a key. Keys are canonical CIDRs, so this is at most 33 (IPv4) or 129 (IPv6)
+ * lookups, however big the cache. A fresh answer wins over a fresh failure,
+ * even a more specific one (the failure may predate the answer).
+ */
+export function lookupPrefix<T extends CacheEntry>(
+  cache: Readonly<Record<string, T>>,
+  ip: Ip,
+  now: number,
+): Lookup<T> {
+  let failed = false;
+  for (const key of coveringPrefixes(ip)) {
+    const entry = cache[key];
+    if (entry === undefined || !isFresh(entry, now)) continue;
+    if (entry.status === 'ok') return { kind: 'hit', key, entry };
+    failed = true;
+  }
+  return failed ? { kind: 'failed' } : { kind: 'miss' };
+}
+
+export function lookupAsn(
+  cache: Readonly<Record<string, AsnEntry>>,
+  asn: number,
+  now: number,
+): Lookup<AsnEntry> {
+  const key = String(asn);
+  const entry = cache[key];
+  if (entry === undefined || !isFresh(entry, now)) return { kind: 'miss' };
+  return entry.status === 'ok' ? { kind: 'hit', key, entry } : { kind: 'failed' };
+}
+
+/**
+ * Drops expired entries, then the oldest beyond `max`. Changes `cache` in
+ * place; call it before saving.
+ */
+export function prune<T extends CacheEntry>(
+  cache: Record<string, T>,
+  now: number,
+  max: number = MAX_ENTRIES,
+): void {
+  for (const [key, entry] of Object.entries(cache)) {
+    if (!isFresh(entry, now)) delete cache[key];
+  }
+  const entries = Object.entries(cache);
+  if (entries.length <= max) return;
+  entries.sort(([, a], [, b]) => a.fetchedAt - b.fetchedAt);
+  for (const [key] of entries.slice(0, entries.length - max)) delete cache[key];
+}

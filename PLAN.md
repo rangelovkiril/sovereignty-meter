@@ -102,8 +102,10 @@ moves it (Chrome prerender). Requests with `tabId === -1` are ignored.
 
 **Resolver.** Normalise IP (IPv4-mapped IPv6, brackets, case). Private ranges
 (RFC1918, `127/8`, `::1`, `fc00::/7`, `169.254/16`, `100.64/10`) → `local`, no
-lookup. Otherwise longest-prefix match against the cached prefixes (linear
-scan with `cidrContains`, keep the longest match; v4 and v6 alike) — once in `prefixCache` for origin
+lookup. Otherwise longest-prefix match against the cached prefixes: generate
+every prefix containing the IP, longest first (/32…/0, /128…/0), and look
+each up as a key — keys are canonical CIDRs, so at most 33/129 lookups
+whatever the cache size; a fresh answer beats a fresh failure — once in `prefixCache` for origin
 ASNs, once in `geoCache` for location. On a miss:
 
 | Call | Resource | Gives | Cached by |
@@ -115,7 +117,9 @@ ASNs, once in `geoCache` for location. On a miss:
 
 In-flight lookups are deduplicated with `Map<string, Promise>`. Timeout 8 s
 (`AbortSignal.timeout`), two retries with exponential backoff on 429/5xx,
-negative cache ~10 min. Every response is validated with type guards.
+negative cache ~10 min (a failed `network-info` has no prefix, so it is
+stored under the IP's own /32 or /128). Every response is validated with
+type guards.
 
 **Classification** per request:
 `{ jurisdiction: 'in' | 'out' | 'unknown' | 'local', location: same }`,
@@ -164,7 +168,10 @@ prefixCache: Record<string /* BGP prefix, CIDR */, {
 geoCache: Record<string /* maxmind sub-prefix, CIDR */, {
   country: string | null; fetchedAt: number; status: 'ok' | 'error';
 }>
-asnCache: Record<number, { holder: string | null /* raw */; regCountry: string | null; fetchedAt: number }>
+asnCache: Record<string /* ASN */, {
+  holder: string | null /* raw */; regCountry: string | null;
+  fetchedAt: number; status: 'ok' | 'error';  // one status for both calls
+}>
 
 // storage.sync — settings
 settings: { version: 1; region: 'eu27' | 'eea' | 'eea-ch' }
@@ -310,7 +317,8 @@ and a short note of what Kiril should be able to explain.
 - [x] Step 2 — `utils/ip.ts`
 - [x] Step 3 — classification, operators
 - [x] Step 4 — RIPEstat client
-- [ ] Step 5 — cache
+- [x] Step 5 — cache (pure functions; loading/saving comes with step 6–7)
+- [ ] Step 6 — background collection
 
 ## 10. Findings
 

@@ -67,6 +67,22 @@ export function normalizeIp(input: string): string | null {
   return ip === null ? null : formatIp(ip);
 }
 
+/** Every prefix that contains `ip`, longest first: /32 … /0 (IPv6: /128 … /0). */
+export function coveringPrefixes(ip: Ip): string[] {
+  const address = formatIp(ip);
+  const prefixes: string[] = [];
+  for (let length = ip.kind() === 'ipv4' ? 32 : 128; length >= 0; length--) {
+    const cidr = parseCidr(`${address}/${length}`); // clears the host bits
+    if (cidr !== null) prefixes.push(formatCidr(cidr));
+  }
+  return prefixes;
+}
+
+/** The single-address prefix: a.b.c.d/32 or x::y/128. */
+export function hostPrefix(ip: Ip): string {
+  return `${formatIp(ip)}/${ip.kind() === 'ipv4' ? 32 : 128}`;
+}
+
 export function cidrContains(cidr: Cidr, ip: Ip): boolean {
   // match() throws when IPv4 is compared with IPv6, so check the kind first.
   return ip.kind() === cidr.network.kind() && ip.match(cidr.network, cidr.prefixLength);

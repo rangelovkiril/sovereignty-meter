@@ -5,7 +5,7 @@
 // flight (RIPEstat allows 8 per IP); identical requests in flight are shared;
 // timeout and backoff on errors; every response is validated before use.
 
-import { cidrContains, formatCidr, parseCidr, parseIp } from './ip.ts';
+import { cidrContains, formatCidr, hostPrefix, parseCidr, parseIp } from './ip.ts';
 
 const BASE_URL = 'https://stat.ripe.net/data';
 const SOURCEAPP = 'sovereignty-meter';
@@ -212,15 +212,12 @@ export function parseGeo(data: Record<string, unknown>, ip: string): Geo {
   const parsedIp = parseIp(ip);
   if (parsedIp === null) throw new RipestatError('invalid', `not an IP: ${ip}`);
   // No geo data at all: remember that for this one address.
-  const hostPrefix = formatCidr({
-    network: parsedIp,
-    prefixLength: parsedIp.kind() === 'ipv4' ? 32 : 128,
-  });
+  const ownPrefix = hostPrefix(parsedIp);
 
   const { located_resources: located } = data;
   if (!Array.isArray(located)) throw invalid('maxmind-geo-lite');
   const [first] = located; // we query one IP, so at most one entry
-  if (first === undefined) return { country: null, prefix: hostPrefix };
+  if (first === undefined) return { country: null, prefix: ownPrefix };
   if (!isRecord(first) || !Array.isArray(first.locations)) throw invalid('maxmind-geo-lite');
 
   // For a single IP there is normally one location; take the best covered.
@@ -233,10 +230,10 @@ export function parseGeo(data: Record<string, unknown>, ip: string): Geo {
     }
     if (best === null || covered > best.covered) best = { country, prefixes: resources, covered };
   }
-  if (best === null) return { country: null, prefix: hostPrefix };
+  if (best === null) return { country: null, prefix: ownPrefix };
 
   // The sub-prefix that contains our IP; fall back to the address itself.
-  let prefix = hostPrefix;
+  let prefix = ownPrefix;
   for (const candidate of best.prefixes) {
     const cidr = typeof candidate === 'string' ? parseCidr(candidate) : null;
     if (cidr !== null && cidrContains(cidr, parsedIp)) {
