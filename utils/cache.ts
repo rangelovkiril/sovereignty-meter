@@ -109,8 +109,10 @@ export interface Caches {
 
 /**
  * What the caches say about an IP, without touching the network. Pending
- * until the prefix, the location and every origin ASN have an entry; a failed
- * location or ASN lookup only blanks that field.
+ * until the prefix, the location and every origin ASN have an entry. A failed
+ * prefix or ASN lookup means the jurisdiction is unknown because of an outage,
+ * so the IP is failed (fog, retry); a failed location only blanks that field —
+ * location is the secondary axis.
  */
 export function cachedIpInfo(caches: Caches, ip: string, now: number): IpInfo {
   const parsed = parseIp(ip);
@@ -130,11 +132,8 @@ export function cachedIpInfo(caches: Caches, ip: string, now: number): IpInfo {
   for (const asn of prefix.entry.originAsns) {
     const found = lookupAsn(caches.asn, asn, now);
     if (found.kind === 'miss') return { status: 'pending' };
-    asns.push(
-      found.kind === 'hit'
-        ? { asn, holder: found.entry.holder, regCountry: found.entry.regCountry }
-        : { asn, holder: null, regCountry: null },
-    );
+    if (found.kind === 'failed') return { status: 'failed' };
+    asns.push({ asn, holder: found.entry.holder, regCountry: found.entry.regCountry });
   }
   return { status: 'resolved', asns, locationCountry: geo.kind === 'hit' ? geo.entry.country : null };
 }

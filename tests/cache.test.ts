@@ -140,21 +140,34 @@ test('cachedIpInfo: a failed lookup is failed, an unannounced prefix is resolved
   });
 });
 
-test('cachedIpInfo: failed location or ASN only blanks that field', () => {
+test('cachedIpInfo: a failed location only blanks that field', () => {
   const info = cachedIpInfo(
     caches({
       prefix: { '5.5.5.0/24': ok([24940]) },
       geo: { '5.5.5.5/32': { status: 'error', fetchedAt: NOW, country: null } },
-      asn: { '24940': { status: 'error', fetchedAt: NOW, holder: null, regCountry: null } },
+      asn: { '24940': asnOk('HETZNER-AS Hetzner Online GmbH', 'DE') },
     }),
     '5.5.5.5',
     NOW,
   );
   assert.deepEqual(info, {
     status: 'resolved',
-    asns: [{ asn: 24940, holder: null, regCountry: null }],
+    asns: [{ asn: 24940, holder: 'HETZNER-AS Hetzner Online GmbH', regCountry: 'DE' }],
     locationCountry: null,
   });
+});
+
+test('cachedIpInfo: a failed ASN lookup fails the IP (jurisdiction lost to an outage)', () => {
+  const info = cachedIpInfo(
+    caches({
+      prefix: { '157.240.0.0/16': ok([32934]) },
+      geo: { '157.240.0.0/16': { status: 'ok', fetchedAt: NOW, country: 'BG' } },
+      asn: { '32934': { status: 'error', fetchedAt: NOW, holder: null, regCountry: null } },
+    }),
+    '157.240.1.1',
+    NOW,
+  );
+  assert.deepEqual(info, { status: 'failed' });
 });
 
 // --- readCache -----------------------------------------------------------------------

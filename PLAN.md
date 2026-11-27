@@ -204,8 +204,11 @@ TTL: prefix/geo/ASN 7 days, errors ~10 min. Prefix and geo caches capped
 (~5000 entries each), oldest `fetchedAt` evicted first. Loaded once per
 background lifetime, validated entry by entry (invalid → dropped, refetched),
 pruned and saved debounced (~2 s). An IP is `pending` until its prefix,
-location and every origin ASN have an entry; a failed location or ASN lookup
-only blanks that field.
+location and every origin ASN have an entry. A failed prefix or ASN lookup
+makes the IP `failed` (jurisdiction lost to an outage: counts for fog and
+retry); a failed location only blanks that field. (Found on instagram.com:
+Meta's ASN lookup failed, its 101 requests went to "unresolved" and the
+headline showed 100% EU from A1 alone.)
 
 ## 5. UI (from the Brand book)
 

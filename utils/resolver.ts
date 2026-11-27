@@ -206,7 +206,11 @@ async function resolveAsn(caches: Caches, asn: number): Promise<boolean> {
   return true;
 }
 
-/** RIPEstat failures are expected (fog state); anything else is a bug. */
+/**
+ * RIPEstat failures are expected (fog state), so only a debug line with the
+ * reason; anything else is a bug.
+ */
 function reportUnexpected(error: unknown): void {
-  if (!(error instanceof RipestatError)) console.error('Sovereignty Meter:', error);
+  if (error instanceof RipestatError) console.debug('Sovereignty Meter: RIPEstat', error.kind, error.message);
+  else console.error('Sovereignty Meter:', error);
 }
