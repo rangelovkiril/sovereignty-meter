@@ -68,8 +68,8 @@ now: classification is an object with axes, so a future `entity` axis fits.
 | WXT auto-imports | Off (`imports: false`) | Explicit imports, no magic |
 | Primary axis | Jurisdiction = RIR registration country of the **origin ASN** | Sovereignty is about law, not geography; origin AS, not prefix holder (BYOIP) |
 | Secondary axis | Location = RIPEstat `maxmind-geo-lite`, queried per IP, cached by the sub-prefix it returns | Shown, but labelled as distorted by anycast; per-IP gives one country instead of a mixed list for a big BGP prefix; `"?"` → unknown |
-| Holder name | Text after the first `" - "` of `as-overview` `holder` (whole string if absent); raw value cached | `"CLOUDFLARENET - Cloudflare, Inc."` → `Cloudflare, Inc.`; parsing at display time keeps the cache valid if the rule changes |
-| Operator class | Curated table, ~30 common ASNs → class; else `other` | RIPEstat has no such field; honest and explainable |
+| Holder name | Drop the first word of `as-overview` `holder` (the AS name) and a following `-`; lone word kept; raw value cached | ARIN/APNIC: `"CLOUDFLARENET - Cloudflare, Inc."`, RIPE NCC: `"HETZNER-AS Hetzner Online GmbH"` — both give the holder. Parsing at display time keeps the cache valid if the rule changes |
+| Operator class | Curated table, ~36 common ASNs → class; else `other`. "Local ISP" = Bulgarian access providers for now | RIPEstat has no such field; honest and explainable |
 | Flags | flag-icons SVGs (4×3) copied into `public/flags/` with its MIT licence | Assets, not code; emoji flags don't render on Windows |
 | Fonts | Nunito + JetBrains Mono as local woff2 (OFL) | Loading Google Fonts from a sovereignty tool would be an own goal |
 | Scene rendering | Ship templates as SVG `<symbol>` in popup HTML; code places `<use>` | Little code, no `innerHTML`, easy to explain |
@@ -119,8 +119,10 @@ negative cache ~10 min. Every response is validated with type guards.
 
 **Classification** per request:
 `{ jurisdiction: 'in' | 'out' | 'unknown' | 'local', location: same }`,
-relative to the selected region. Multi-origin prefix with ASNs in different
-jurisdictions → `unknown`. Unknown is never counted as outside.
+relative to the selected region. Multi-origin prefix: if every origin ASN's
+country lands on the same side (all in / all out), that is the verdict;
+any disagreement or missing country → `unknown`. Non-country codes (`EU`,
+`AP`, `ZZ`, MaxMind `?`) → `unknown`. Unknown is never counted as outside.
 
 **Aggregation** is computed on demand, never stored: per-operator rows (ASN,
 holder, class, jurisdiction country, location country, request count), the two
@@ -306,7 +308,8 @@ and a short note of what Kiril should be able to explain.
 - [x] Step 0 — spike (Firefox only; Chrome and ASN counts deferred)
 - [x] Step 1 — scaffold
 - [x] Step 2 — `utils/ip.ts`
-- [ ] Step 3 — classification, operators
+- [x] Step 3 — classification, operators
+- [ ] Step 4 — RIPEstat client
 
 ## 10. Findings
 
@@ -346,8 +349,10 @@ Firefox could differ.
 - `network-info`: `data: { asns: string[], prefix: string }` — **ASNs are
   strings**. IPv6 works. IPv4-mapped IPv6 is converted server-side (with an
   info message); we still normalise ourselves for cache keys.
-- `as-overview`: `data.holder` is `"HANDLE - Name"`, e.g.
-  `"CLOUDFLARENET - Cloudflare, Inc."`. `data.block.desc` names the RIR.
+- `as-overview`: `data.holder` is `"<AS name> - <holder>"` for ARIN/APNIC
+  (`"CLOUDFLARENET - Cloudflare, Inc."`) but `"<AS name> <holder>"` for RIPE
+  NCC (`"HETZNER-AS Hetzner Online GmbH"`). `data.block.desc` names the RIR;
+  `data.announced` is false for dead ASNs (Edgecast 15133, Limelight 22822).
 - `rir-stats-country`: `data.located_resources[0].location` = `"US"`, `"BG"`.
 - `maxmind-geo-lite`: `data.located_resources[].locations[]` with `country`,
   `covered_percentage`, `resources` (sub-prefixes). **Unknown country is
