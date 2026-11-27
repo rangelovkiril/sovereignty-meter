@@ -2,8 +2,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
+  cachedIpInfo,
   ERROR_TTL_MS,
+  isAsnEntry,
   isFresh,
+  isGeoEntry,
+  isPrefixEntry,
+  readCache,
+  type Caches,
   lookupAsn,
   lookupPrefix,
   OK_TTL_MS,
@@ -94,4 +100,76 @@ test('prune leaves a small cache alone', () => {
   const cache: Record<string, PrefixEntry> = { 'a/1': ok([1]), 'b/1': ok([2]) };
   prune(cache, NOW, 5);
   assert.deepEqual(Object.keys(cache).sort(), ['a/1', 'b/1']);
+});
+
+// --- cachedIpInfo ------------------------------------------------------------------
+
+function caches(partial: Partial<Caches>): Caches {
+  return { prefix: {}, geo: {}, asn: {}, ...partial };
+}
+
+const asnOk = (holder: string, regCountry: string): AsnEntry => ({ status: 'ok', fetchedAt: NOW, holder, regCountry });
+
+test('cachedIpInfo: local addresses are never looked up', () => {
+  assert.deepEqual(cachedIpInfo(caches({}), '192.168.1.1', NOW), { status: 'local' });
+});
+
+test('cachedIpInfo: pending until prefix, location and every ASN are known', () => {
+  const full = caches({
+    prefix: { '1.1.1.0/24': ok([13335]) },
+    geo: { '1.1.1.0/24': { status: 'ok', fetchedAt: NOW, country: null } },
+    asn: { '13335': asnOk('CLOUDFLARENET - Cloudflare, Inc.', 'US') },
+  });
+  assert.deepEqual(cachedIpInfo(full, '1.1.1.1', NOW), {
+    status: 'resolved',
+    asns: [{ asn: 13335, holder: 'CLOUDFLARENET - Cloudflare, Inc.', regCountry: 'US' }],
+    locationCountry: null,
+  });
+  assert.equal(cachedIpInfo({ ...full, prefix: {} }, '1.1.1.1', NOW).status, 'pending');
+  assert.equal(cachedIpInfo({ ...full, geo: {} }, '1.1.1.1', NOW).status, 'pending');
+  assert.equal(cachedIpInfo({ ...full, asn: {} }, '1.1.1.1', NOW).status, 'pending');
+});
+
+test('cachedIpInfo: failed or unannounced prefix is failed', () => {
+  assert.equal(cachedIpInfo(caches({ prefix: { '9.9.9.9/32': failed() } }), '9.9.9.9', NOW).status, 'failed');
+  assert.equal(cachedIpInfo(caches({ prefix: { '240.0.0.1/32': ok([]) } }), '240.0.0.1', NOW).status, 'failed');
+});
+
+test('cachedIpInfo: failed location or ASN only blanks that field', () => {
+  const info = cachedIpInfo(
+    caches({
+      prefix: { '5.5.5.0/24': ok([24940]) },
+      geo: { '5.5.5.5/32': { status: 'error', fetchedAt: NOW, country: null } },
+      asn: { '24940': { status: 'error', fetchedAt: NOW, holder: null, regCountry: null } },
+    }),
+    '5.5.5.5',
+    NOW,
+  );
+  assert.deepEqual(info, {
+    status: 'resolved',
+    asns: [{ asn: 24940, holder: null, regCountry: null }],
+    locationCountry: null,
+  });
+});
+
+// --- readCache -----------------------------------------------------------------------
+
+test('readCache keeps valid entries and drops the rest', () => {
+  const stored = {
+    '1.1.1.0/24': { status: 'ok', fetchedAt: NOW, originAsns: [13335] },
+    '2.2.2.0/24': { status: 'maybe', fetchedAt: NOW, originAsns: [1] },
+    '3.3.3.0/24': { status: 'ok', fetchedAt: NOW, originAsns: ['13335'] },
+    '4.4.4.0/24': { status: 'ok', originAsns: [1] },
+  };
+  assert.deepEqual(Object.keys(readCache(stored, isPrefixEntry)), ['1.1.1.0/24']);
+  assert.deepEqual(readCache(undefined, isPrefixEntry), {});
+  assert.deepEqual(readCache([1, 2], isPrefixEntry), {});
+});
+
+test('entry guards check each cache shape', () => {
+  assert.ok(isGeoEntry({ status: 'ok', fetchedAt: NOW, country: 'DE' }));
+  assert.ok(isGeoEntry({ status: 'error', fetchedAt: NOW, country: null }));
+  assert.ok(!isGeoEntry({ status: 'ok', fetchedAt: NOW, country: 7 }));
+  assert.ok(isAsnEntry({ status: 'ok', fetchedAt: NOW, holder: 'X', regCountry: null }));
+  assert.ok(!isAsnEntry({ status: 'ok', fetchedAt: NOW, holder: 'X' }));
 });

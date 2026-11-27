@@ -189,7 +189,11 @@ settings: { version: 1; region: 'eu27' | 'eea' | 'eea-ch' }
 ```
 
 TTL: prefix/geo/ASN 7 days, errors ~10 min. Prefix and geo caches capped
-(~5000 entries each), oldest `fetchedAt` evicted first.
+(~5000 entries each), oldest `fetchedAt` evicted first. Loaded once per
+background lifetime, validated entry by entry (invalid → dropped, refetched),
+pruned and saved debounced (~2 s). An IP is `pending` until its prefix,
+location and every origin ASN have an entry; a failed location or ASN lookup
+only blanks that field.
 
 ## 5. UI (from the Brand book)
 
@@ -253,6 +257,7 @@ sovereignty-meter/
 │  ├─ aggregate.ts   # TabState → TabReport
 │  ├─ tab-state.ts   # per-tab counters, stored form + validation (pure)
 │  ├─ tab-store.ts   # memory cache ↔ storage.session, debounced writes
+│  ├─ resolver.ts    # caches ↔ storage.local, RIPEstat on a miss, notifies
 │  ├─ guards.ts      # shared type guards
 │  ├─ messages.ts
 │  └─ storage.ts
@@ -333,7 +338,8 @@ and a short note of what Kiril should be able to explain.
 - [x] Step 4 — RIPEstat client
 - [x] Step 5 — cache (pure functions; loading/saving comes with step 6–7)
 - [x] Step 6 — background collection
-- [ ] Step 7 — resolver wiring, aggregation
+- [x] Step 7 — resolver wiring, aggregation
+- [ ] Step 8 — badge
 
 ## 10. Findings
 

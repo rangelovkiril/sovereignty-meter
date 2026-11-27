@@ -1,6 +1,7 @@
 import { browser } from 'wxt/browser';
 import { defineBackground } from 'wxt/utils/define-background';
 
+import { resolve } from '../utils/resolver.ts';
 import { addCompleted, addError, removeTab, startPage } from '../utils/tab-store.ts';
 
 function logError(error: unknown): void {
@@ -24,7 +25,9 @@ export default defineBackground(() => {
   browser.webRequest.onCompleted.addListener(
     (details) => {
       if (details.tabId < 0) return;
-      addCompleted(details.tabId, details.url, details.ip).catch(logError);
+      addCompleted(details.tabId, details.url, details.ip)
+        .then((serverIp) => (serverIp === null ? undefined : resolve(serverIp)))
+        .catch(logError);
     },
     { urls: ['<all_urls>'] },
   );

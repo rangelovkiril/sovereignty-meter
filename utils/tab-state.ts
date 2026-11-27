@@ -50,14 +50,16 @@ export function newTabState(pageUrl: string, now: number): TabState {
 }
 
 /**
- * Counts one completed request. `ip` is whatever the browser reported: the
- * types say string or missing, but Firefox sends null for cached responses.
+ * Counts one completed request and returns the normalised server IP, or null
+ * if there was none. `ip` is whatever the browser reported: the types say
+ * string or missing, but Firefox sends null for cached responses.
  */
-export function recordCompleted(state: TabState, url: string, ip: unknown): void {
+export function recordCompleted(state: TabState, url: string, ip: unknown): string | null {
   const host = hostOf(url);
   const serverIp = typeof ip === 'string' ? normalizeIp(ip) : null;
   if (serverIp === null) addCount(state.noIp, host, 1);
   else addRequests(state, host, serverIp, 1);
+  return serverIp;
 }
 
 export function recordError(state: TabState): void {

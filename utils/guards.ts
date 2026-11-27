@@ -10,3 +10,8 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
 export function isCount(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value >= 0;
 }
+
+/** A string, or null for "not known". */
+export function isStringOrNull(value: unknown): value is string | null {
+  return value === null || typeof value === 'string';
+}

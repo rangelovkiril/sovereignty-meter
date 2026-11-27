@@ -51,12 +51,14 @@ export function startPage(tabId: number, pageUrl: string): void {
   markDirty(tabId);
 }
 
-export async function addCompleted(tabId: number, url: string, ip: unknown): Promise<void> {
+/** Returns the normalised server IP that was counted, or null. */
+export async function addCompleted(tabId: number, url: string, ip: unknown): Promise<string | null> {
   const state = await getTabState(tabId);
   // No state: the page was loaded before we were running → "no data, reload".
-  if (state === null) return;
-  recordCompleted(state, url, ip);
+  if (state === null) return null;
+  const serverIp = recordCompleted(state, url, ip);
   markDirty(tabId);
+  return serverIp;
 }
 
 export async function addError(tabId: number): Promise<void> {
