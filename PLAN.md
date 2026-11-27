@@ -73,7 +73,9 @@ now: classification is an object with axes, so a future `entity` axis fits.
 | Flags | flag-icons SVGs (4×3) copied into `public/flags/` with its MIT licence | Assets, not code; emoji flags don't render on Windows |
 | Fonts | Nunito + JetBrains Mono as local woff2 (OFL) | Loading Google Fonts from a sovereignty tool would be an own goal |
 | Scene rendering | Ship templates as SVG `<symbol>` in popup HTML; code places `<use>` | Little code, no `innerHTML`, easy to explain |
-| Tests | Node's built-in `node:test` for pure utils | No test framework dependency |
+| Tests | Node's built-in `node:test` for pure utils, run on the `.ts` sources (Node strips types; `erasableSyntaxOnly` keeps them strippable) | No test framework dependency |
+| IP parsing | `ipaddr.js`, wrapped by `utils/ip.ts` (nothing else imports it) | Maintained against the RFCs, no dependencies, widely trusted; hand-written parsers and regexes are a maintenance liability. The wrapper adds strict input (four-part decimal IPv4, no zone ids), IPv4-mapped → IPv4, and our list of local ranges |
+| Node types | `@types/node` in the single tsconfig | Needed for `node:test`/`node:assert`. Cannot be isolated to tests: WXT's types import Vite, whose types reference `node`, so Node globals are visible in extension code too — don't use them there |
 | Browsers | Chrome MV3, Firefox MV2 (WXT defaults) | Same code; SW lifecycle handling matters only in Chrome |
 
 ## 4. Architecture
@@ -100,7 +102,7 @@ moves it (Chrome prerender). Requests with `tabId === -1` are ignored.
 **Resolver.** Normalise IP (IPv4-mapped IPv6, brackets, case). Private ranges
 (RFC1918, `127/8`, `::1`, `fc00::/7`, `169.254/16`, `100.64/10`) → `local`, no
 lookup. Otherwise longest-prefix match against the cached prefixes (linear
-scan with `BigInt` masks, v4 and v6 alike) — once in `prefixCache` for origin
+scan with `cidrContains`, keep the longest match; v4 and v6 alike) — once in `prefixCache` for origin
 ASNs, once in `geoCache` for location. On a miss:
 
 | Call | Resource | Gives | Cached by |
@@ -283,7 +285,8 @@ and a short note of what Kiril should be able to explain.
 7. Resolver wiring + `utils/aggregate.ts` + tests.
 8. Badge.
 9. Messaging: port + one-shot requests, typed.
-10. Assets: local fonts, flag SVGs, icons, licences.
+10. Assets: local fonts, flag SVGs, icons, licences (including bundled
+    `ipaddr.js`, MIT).
 11. Popup structure: header, headline, operator list, footer — no scene yet.
 12. Popup states: looking up, fog, unsupported, no data; night palette.
 13. Harbour scene: `<symbol>` templates, placement, flags, horizon.
@@ -301,7 +304,8 @@ and a short note of what Kiril should be able to explain.
 - [x] CLAUDE.md, PLAN.md
 - [x] Step 0 — spike (Firefox only; Chrome and ASN counts deferred)
 - [x] Step 1 — scaffold
-- [ ] Step 2 — `utils/ip.ts`
+- [x] Step 2 — `utils/ip.ts`
+- [ ] Step 3 — classification, operators
 
 ## 10. Findings
 

@@ -46,7 +46,7 @@ Before calling a change done: `npm run typecheck`, `npm test` and
 
 **Dependencies**
 - No new dependencies (runtime or dev) without explicit approval. Current set:
-  `wxt`, `typescript`.
+  runtime `ipaddr.js`; dev `wxt`, `typescript`, `@types/node`.
 - No UI framework. The popup is vanilla TypeScript + DOM + plain CSS.
 - WXT auto-imports are disabled (`imports: false`). Always import explicitly.
 

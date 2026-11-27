@@ -1,6 +1,13 @@
 {
   "extends": "./.wxt/tsconfig.json",
   "compilerOptions": {
-    "strict": true
+    "strict": true,
+    // Only syntax Node can strip without transforming (no enum, namespace,
+    // parameter properties): the tests run utils/*.ts directly in Node.
+    "erasableSyntaxOnly": true,
+    // node:test and node:assert for tests/. WXT's types pull Node types in
+    // anyway (via Vite), so Node globals are visible everywhere — don't use
+    // process, Buffer etc. in extension code.
+    "types": ["node"]
   }
 }
