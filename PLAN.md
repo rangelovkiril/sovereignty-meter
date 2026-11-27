@@ -300,7 +300,8 @@ and a short note of what Kiril should be able to explain.
 - [x] Design (Brand book)
 - [x] CLAUDE.md, PLAN.md
 - [x] Step 0 — spike (Firefox only; Chrome and ASN counts deferred)
-- [ ] Step 1 — scaffold
+- [x] Step 1 — scaffold
+- [ ] Step 2 — `utils/ip.ts`
 
 ## 10. Findings
 
