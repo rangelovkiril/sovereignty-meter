@@ -7,7 +7,48 @@
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
-    <main id="app">Sovereignty Meter</main>
+    <!-- Harbour scene, step 13. -->
+    <div class="scene" aria-hidden="true"></div>
+
+    <main class="content">
+      <header class="meta">
+        <span id="host" class="host"></span>
+        <span id="requests"></span>
+      </header>
+
+      <section id="report" class="report" hidden>
+        <div class="headline">
+          <div>
+            <div id="jurisdiction" class="share-big">–</div>
+            <div id="jurisdiction-label" class="caption">EU jurisdiction</div>
+          </div>
+          <div class="headline-right">
+            <div id="location" class="share-small">–</div>
+            <div id="location-label" class="caption">EU location</div>
+          </div>
+        </div>
+
+        <div class="list">
+          <div class="list-header">
+            <span>Operator</span>
+            <span>Served from · Requests</span>
+          </div>
+          <ol id="operators" class="operators"></ol>
+          <ul id="notes" class="notes"></ul>
+        </div>
+      </section>
+
+      <p id="message" class="message" hidden></p>
+
+      <footer class="footer">
+        <span id="footer-info"></span>
+        <!-- Settings come in step 14. -->
+        <button id="settings" class="icon-button" type="button" aria-label="Settings">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg>
+        </button>
+      </footer>
+    </main>
+
     <script type="module" src="./main.ts"></script>
   </body>
 </html>

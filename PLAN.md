@@ -229,7 +229,10 @@ only blanks that field.
   location %** on the right (700, 26 px).
 - Operator list: flag, holder (700), `AS##### · class` (mono), served-from
   flag, request count. Scrolls when long.
-- "Unresolved, not counted" row with count.
+- "Unresolved, not counted" row with count, always shown. Below it, only
+  when non-zero: "Local network, not counted", "No server IP, not counted",
+  "Cached, counted for their host" (inherited) — not in the mock-up, added so
+  every request is accounted for.
 - Footer (mono): `IPv6 38% · EU-27` and a settings button (`aria-label`).
 
 **States.**
@@ -268,7 +271,7 @@ sovereignty-meter/
 ├─ wxt.config.ts  tsconfig.json  package.json  package-lock.json  .node-version
 ├─ entrypoints/
 │  ├─ background.ts
-│  └─ popup/  index.html  main.ts  scene.ts  style.css
+│  └─ popup/  index.html  main.ts  render.ts  scene.ts  style.css  fonts.css
 ├─ utils/
 │  ├─ ip.ts          # parse, normalise, isPrivate, cidrContains
 │  ├─ ripestat.ts    # client, guards, queue
@@ -284,6 +287,7 @@ sovereignty-meter/
 │  ├─ tab-refresh.ts # throttled: report → badge + open popup
 │  ├─ popup-port.ts  # port: who watches which tab, retry, cache clear
 │  ├─ guards.ts      # shared type guards
+│  ├─ format.ts      # popup text: percentages, labels, flag paths (pure)
 │  ├─ messages.ts
 │  └─ storage.ts
 ├─ tests/            # node:test, pure utils only
@@ -368,7 +372,8 @@ and a short note of what Kiril should be able to explain.
 - [x] Step 8 — badge
 - [x] Step 9 — messaging
 - [x] Step 10 — assets
-- [ ] Step 11 — popup structure
+- [x] Step 11 — popup structure
+- [ ] Step 12 — popup states
 
 ## 10. Findings
 
