@@ -75,6 +75,7 @@ now: classification is an object with axes, so a future `entity` axis fits.
 | Scene rendering | Ship templates as SVG `<symbol>` in popup HTML; code places `<use>` | Little code, no `innerHTML`, easy to explain |
 | Tests | Node's built-in `node:test` for pure utils, run on the `.ts` sources (Node strips types; `erasableSyntaxOnly` keeps them strippable) | No test framework dependency |
 | IP parsing | `ipaddr.js`, wrapped by `utils/ip.ts` (nothing else imports it) | Maintained against the RFCs, no dependencies, widely trusted; hand-written parsers and regexes are a maintenance liability. The wrapper adds strict input (four-part decimal IPv4, no zone ids), IPv4-mapped → IPv4, and our list of local ranges |
+| Supply chain | Trivy scan in CI before release | The extension ships to anyone who installs it; dependencies are scanned, not just trusted |
 | Node types | `@types/node` in the single tsconfig | Needed for `node:test`/`node:assert`. Cannot be isolated to tests: WXT's types import Vite, whose types reference `node`, so Node globals are visible in extension code too — don't use them there |
 | Browsers | Chrome MV3, Firefox MV2 (WXT defaults) | Same code; SW lifecycle handling matters only in Chrome |
 
@@ -292,7 +293,7 @@ and a short note of what Kiril should be able to explain.
 13. Harbour scene: `<symbol>` templates, placement, flags, horizon.
 14. Settings: region selector in `storage.sync`, recalculates live.
 15. Hardening pass: walk the edge-case table in both browsers.
-16. CI release workflow: tag → check tag == version → zip → AMO unlisted sign
+16. CI release workflow: tag → check tag == version → Trivy scan → zip → AMO unlisted sign
     → `gh release create` with Chrome zip, signed `.xpi`, sources zip.
 17. README: what and why, screenshots + GIF, install, permissions
     justification, privacy, limitations, vision, AI use.
