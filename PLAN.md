@@ -309,7 +309,8 @@ and a short note of what Kiril should be able to explain.
 - [x] Step 1 — scaffold
 - [x] Step 2 — `utils/ip.ts`
 - [x] Step 3 — classification, operators
-- [ ] Step 4 — RIPEstat client
+- [x] Step 4 — RIPEstat client
+- [ ] Step 5 — cache
 
 ## 10. Findings
 
@@ -362,3 +363,6 @@ Firefox could differ.
   returns one location plus the sub-prefix it applies to (104.22.2.1 →
   US, `104.22.2.0/23`). **Decided:** query geo per IP and cache by that
   sub-prefix (see Decisions, Storage).
+- The MaxMind sub-prefix is not always inside the BGP prefix: 193.0.6.139 is
+  in BGP `193.0.0.0/21` but geo `193.0.0.0/20`. Another reason for two
+  separate caches.
