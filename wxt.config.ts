@@ -1,5 +1,7 @@
 import { defineConfig } from 'wxt';
 
+const TOOLBAR_ICON = { 16: 'icon/16.png', 32: 'icon/32.png' };
+
 // https://wxt.dev/api/config.html
 export default defineConfig({
   // No auto-imports: every module imports what it uses.
@@ -14,13 +16,19 @@ export default defineConfig({
   },
 
   // A function so Firefox-only keys stay out of the Chrome manifest.
-  manifest: ({ browser }) => ({
+  manifest: ({ browser, manifestVersion }) => ({
     name: 'Sovereignty Meter',
     description:
       'Shows under whose jurisdiction the infrastructure serving the current page is.',
     permissions: ['webRequest', 'storage'],
     // WXT moves this into `permissions` for Manifest V2 (Firefox).
     host_permissions: ['<all_urls>'],
+    // Toolbar icon, set explicitly. The key differs: `action` in MV3 (Chrome),
+    // `browser_action` in MV2 (Firefox); WXT does not translate it.
+    // public/icon/*.png are picked up as the extension's `icons` on their own.
+    ...(manifestVersion === 3
+      ? { action: { default_icon: TOOLBAR_ICON } }
+      : { browser_action: { default_icon: TOOLBAR_ICON } }),
     ...(browser === 'firefox' && {
       browser_specific_settings: {
         gecko: {

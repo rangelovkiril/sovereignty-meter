@@ -70,8 +70,8 @@ now: classification is an object with axes, so a future `entity` axis fits.
 | Secondary axis | Location = RIPEstat `maxmind-geo-lite`, queried per IP, cached by the sub-prefix it returns | Shown, but labelled as distorted by anycast; per-IP gives one country instead of a mixed list for a big BGP prefix; `"?"` → unknown |
 | Holder name | Drop the first word of `as-overview` `holder` (the AS name) and a following `-`; lone word kept; raw value cached | ARIN/APNIC: `"CLOUDFLARENET - Cloudflare, Inc."`, RIPE NCC: `"HETZNER-AS Hetzner Online GmbH"` — both give the holder. Parsing at display time keeps the cache valid if the rule changes |
 | Operator class | Curated table, ~36 common ASNs → class; else `other`. "Local ISP" = Bulgarian access providers for now | RIPEstat has no such field; honest and explainable |
-| Flags | flag-icons SVGs (4×3) copied into `public/flags/` with its MIT licence | Assets, not code; emoji flags don't render on Windows |
-| Fonts | Nunito + JetBrains Mono as local woff2 (OFL) | Loading Google Fonts from a sovereignty tool would be an own goal |
+| Flags | flag-icons 7.6 SVGs (4×3), ISO countries only (249 files, ~1.6 MB) in `public/flags/<cc>.svg`, MIT licence in `public/licenses/` | Assets, not code; emoji flags don't render on Windows. Checked: no scripts, no remote references |
+| Fonts | Nunito + JetBrains Mono as local variable woff2 (OFL, via Fontsource 5.3), subsets latin + latin-ext; `@font-face` in `entrypoints/popup/fonts.css` | Loading Google Fonts from a sovereignty tool would be an own goal. Variable: one file per subset covers all weights; latin-ext for holder names like "Réseaux". UI copy is English and hosts arrive as punycode, so no Cyrillic |
 | Scene rendering | Ship templates as SVG `<symbol>` in popup HTML; code places `<use>` | Little code, no `innerHTML`, easy to explain |
 | Tests | Node's built-in `node:test` for pure utils, run on the `.ts` sources (Node strips types; `erasableSyntaxOnly` keeps them strippable) | No test framework dependency |
 | IP parsing | `ipaddr.js`, wrapped by `utils/ip.ts` (nothing else imports it) | Maintained against the RFCs, no dependencies, widely trusted; hand-written parsers and regexes are a maintenance liability. The wrapper adds strict input (four-part decimal IPv4, no zone ids), IPv4-mapped → IPv4, and our list of local ranges |
@@ -263,7 +263,8 @@ anything you could paste into a terminal (ASNs, hosts, counts).
 ```
 sovereignty-meter/
 ├─ CLAUDE.md  PLAN.md  README.md  LICENSE
-├─ docs/brand/  BRAND.md  tokens.css  source/*.html
+├─ docs/brand/  BRAND.md  tokens.css  icon.svg  source/*.html
+├─ scripts/build-icons.sh   # icon.svg → public/icon/*.png (needs resvg)
 ├─ wxt.config.ts  tsconfig.json  package.json  package-lock.json  .node-version
 ├─ entrypoints/
 │  ├─ background.ts
@@ -286,7 +287,7 @@ sovereignty-meter/
 │  ├─ messages.ts
 │  └─ storage.ts
 ├─ tests/            # node:test, pure utils only
-├─ public/  icon/  flags/  fonts/   (+ third-party licences)
+├─ public/  icon/  flags/  fonts/  licenses/
 └─ .github/workflows/release.yml
 ```
 
@@ -366,7 +367,8 @@ and a short note of what Kiril should be able to explain.
 - [x] Step 7 — resolver wiring, aggregation
 - [x] Step 8 — badge
 - [x] Step 9 — messaging
-- [ ] Step 10 — assets
+- [x] Step 10 — assets
+- [ ] Step 11 — popup structure
 
 ## 10. Findings
 
@@ -406,6 +408,16 @@ Firefox could differ.
 - **Firefox-only fields:** `thirdParty`, `proxyInfo`, `urlClassification`,
   `frameAncestors`, `cookieStoreId`. `thirdParty` and `proxyInfo` cover
   nice-to-haves 1 and 4 in Firefox; Chrome needs its own approach.
+
+### Build
+
+- **WXT `zip.includeSources` replaces the default `["**/*"]`**, it does not add
+  to it. From step 1 to step 10 the Firefox sources zip held only
+  `.node-version`; found while checking that assets reach it. Now
+  `['**/*', '.node-version']`. Check the zip's contents, not just one file.
+- **WXT does not translate `action` → `browser_action` for MV2**: keys set in
+  `manifest` go through as written, so per-version keys are chosen by
+  `manifestVersion`.
 
 ### RIPEstat response shapes (probed with AS13335, 1.1.1.0/24, 104.16.0.0/13)
 
