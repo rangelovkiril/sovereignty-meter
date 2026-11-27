@@ -134,6 +134,12 @@ any disagreement or missing country → `unknown`. Non-country codes (`EU`,
 **Aggregation** is computed on demand, never stored: per-operator rows (ASN,
 holder, class, jurisdiction country, location country, request count), the two
 percentages, unresolved count, no-IP count, IPv6 share, pending count.
+- A request without an IP counts for the IP its host used most in the same
+  tab ("inherited", shown as a count); hosts never seen with an IP stay no-IP.
+- One row per *set* of origin ASNs, so a multi-origin prefix is its own row
+  with one well-defined jurisdiction; location = country of most requests.
+- Percentages are request-weighted: in / (in + out). Unknown, local, pending
+  and no-IP stay out of the denominator; null when nothing is known.
 
 ### Messages (`utils/messages.ts`)
 
@@ -160,7 +166,7 @@ The popup gets the tab with `tabs.query({ active: true, currentWindow: true })`
 `tab:${tabId}`: {
   pageHost: string; startedAt: number;
   requests: [host: string, ip: string, count: number][];  // per (host, IP) pair
-  noIpCount: number;   // cached / service worker responses
+  noIp: [host: string, count: number][];  // cached / service worker, per host
   errorCount: number;  // onErrorOccurred (blocked, network)
 }
 // In memory the rows are Map<host, Map<ip, count>>: hosts come from the web,
@@ -266,7 +272,7 @@ Workshop).
 |---|---|
 | Browser pages, store, PDF viewer | No events → "unsupported", no badge |
 | Page loaded before install/reload | "No data — reload" |
-| `fromCache`, service worker, missing `ip` | `noIpCount`, shown separately |
+| `fromCache`, service worker, missing `ip` | Inherit the host's known IP in the tab; otherwise no-IP, shown separately |
 | Private / CGNAT addresses | `local`, no lookup |
 | IPv4-mapped IPv6, brackets, case | Normalise before cache keys and comparisons |
 | Proxy / VPN | Firefox `proxyInfo`; Chrome heuristic (>80% of distinct hosts on one IP) → warning (nice-to-have) |
@@ -347,8 +353,8 @@ Firefox could differ.
   not hold: some `fromCache` responses still carry `ip` (dnevnik 18 of 45).
 - **No-IP share is large on repeat visits:** dnevnik 27/57, youtube 13/38;
   1/22 on a mostly fresh load. The "no IP" category will be visible in the UI.
-  Open idea: a cached request to a host whose IP we already saw in the same
-  tab inherits that IP (`hosts` already stores it).
+  **Decided:** a no-IP request inherits its host's most used IP in the same
+  tab (see Aggregation).
 - **Step 6 in Firefox, classroom.google.com:** 35 requests with an IP (10
   hosts, 10 IPs) vs 73 without — 68% no-IP (cache + the app's service
   worker), plus 17 errors. `storage.session` works in MV2.

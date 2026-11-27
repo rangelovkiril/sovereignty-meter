@@ -10,7 +10,7 @@ test('a new page starts empty, with its host', () => {
   assert.equal(state.pageHost, 'www.dnevnik.bg');
   assert.equal(state.startedAt, NOW);
   assert.equal(state.requests.size, 0);
-  assert.equal(state.noIpCount, 0);
+  assert.equal(state.noIp.size, 0);
   assert.equal(state.errorCount, 0);
 });
 
@@ -24,16 +24,16 @@ test('requests are counted per host and normalised IP', () => {
 
   assert.deepEqual(state.requests.get('cdn.example.com'), new Map([['104.22.2.1', 3], ['2606:4700::1111', 1]]));
   assert.deepEqual(state.requests.get('fonts.example.net'), new Map([['104.22.2.1', 1]]));
-  assert.equal(state.noIpCount, 0);
+  assert.equal(state.noIp.size, 0);
 });
 
-test('missing or unusable IPs count as no-IP', () => {
+test('missing or unusable IPs count as no-IP, per host', () => {
   const state = newTabState('https://example.bg/', NOW);
   recordCompleted(state, 'https://example.bg/cached.png', undefined);
   recordCompleted(state, 'https://example.bg/odd.png', 'not an ip');
   recordCompleted(state, 'https://example.bg/empty.png', '');
-  recordCompleted(state, 'https://example.bg/firefox-cache.png', null); // Firefox, fromCache
-  assert.equal(state.noIpCount, 4);
+  recordCompleted(state, 'https://cdn.example.com/firefox-cache.png', null); // Firefox, fromCache
+  assert.deepEqual(state.noIp, new Map([['example.bg', 3], ['cdn.example.com', 1]]));
   assert.equal(state.requests.size, 0);
 });
 
@@ -68,6 +68,7 @@ test('stored form survives a JSON round trip', () => {
     ['a.example', '1.1.1.1', 2],
     ['b.example', '2001:db8::1', 1],
   ]);
+  assert.deepEqual(stored.noIp, [['b.example', 1]]);
   assert.deepEqual(fromStored(JSON.parse(JSON.stringify(stored))), state);
 });
 
@@ -78,7 +79,9 @@ test('malformed stored data is rejected', () => {
     'tab',
     [],
     { ...good, pageHost: 1 },
-    { ...good, noIpCount: -1 },
+    { ...good, noIp: {} },
+    { ...good, noIp: [['a', -1]] },
+    { ...good, noIp: [['a']] },
     { ...good, errorCount: 1.5 },
     { ...good, requests: {} },
     { ...good, requests: [['a', '1.1.1.1']] },

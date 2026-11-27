@@ -5,26 +5,29 @@
 import { isCount, isRecord } from './guards.ts';
 import { normalizeIp } from './ip.ts';
 
+// Maps, not objects, wherever a key is a host: hosts come from the web, and a
+// host named "__proto__" must not reach Object.prototype.
+
 export interface TabState {
   pageHost: string;
   startedAt: number;
-  /**
-   * host → server IP → completed requests. Maps, not objects: hosts come from
-   * the web, and a host named "__proto__" must not reach Object.prototype.
-   */
+  /** host → server IP → completed requests. */
   requests: Map<string, Map<string, number>>;
-  /** Completed without a server IP: served from cache or a service worker. */
-  noIpCount: number;
+  /**
+   * host → completed requests without a server IP (cache, service worker).
+   * Per host, so aggregation can attribute them to the host's known IP.
+   */
+  noIp: Map<string, number>;
   /** onErrorOccurred: blocked, aborted or network errors. */
   errorCount: number;
 }
 
-/** JSON-friendly form for storage.session: Maps become [host, ip, count] rows. */
+/** JSON-friendly form for storage.session: Maps become rows. */
 export interface StoredTabState {
   pageHost: string;
   startedAt: number;
   requests: [host: string, ip: string, count: number][];
-  noIpCount: number;
+  noIp: [host: string, count: number][];
   errorCount: number;
 }
 
@@ -37,7 +40,13 @@ function hostOf(url: string): string {
 }
 
 export function newTabState(pageUrl: string, now: number): TabState {
-  return { pageHost: hostOf(pageUrl), startedAt: now, requests: new Map(), noIpCount: 0, errorCount: 0 };
+  return {
+    pageHost: hostOf(pageUrl),
+    startedAt: now,
+    requests: new Map(),
+    noIp: new Map(),
+    errorCount: 0,
+  };
 }
 
 /**
@@ -45,12 +54,18 @@ export function newTabState(pageUrl: string, now: number): TabState {
  * types say string or missing, but Firefox sends null for cached responses.
  */
 export function recordCompleted(state: TabState, url: string, ip: unknown): void {
+  const host = hostOf(url);
   const serverIp = typeof ip === 'string' ? normalizeIp(ip) : null;
-  if (serverIp === null) {
-    state.noIpCount++;
-    return;
-  }
-  addRequests(state, hostOf(url), serverIp, 1);
+  if (serverIp === null) addCount(state.noIp, host, 1);
+  else addRequests(state, host, serverIp, 1);
+}
+
+export function recordError(state: TabState): void {
+  state.errorCount++;
+}
+
+function addCount(counts: Map<string, number>, key: string, count: number): void {
+  counts.set(key, (counts.get(key) ?? 0) + count);
 }
 
 function addRequests(state: TabState, host: string, ip: string, count: number): void {
@@ -59,11 +74,7 @@ function addRequests(state: TabState, host: string, ip: string, count: number): 
     byIp = new Map();
     state.requests.set(host, byIp);
   }
-  byIp.set(ip, (byIp.get(ip) ?? 0) + count);
-}
-
-export function recordError(state: TabState): void {
-  state.errorCount++;
+  addCount(byIp, ip, count);
 }
 
 export function toStored(state: TabState): StoredTabState {
@@ -75,7 +86,7 @@ export function toStored(state: TabState): StoredTabState {
     pageHost: state.pageHost,
     startedAt: state.startedAt,
     requests,
-    noIpCount: state.noIpCount,
+    noIp: [...state.noIp],
     errorCount: state.errorCount,
   };
 }
@@ -83,23 +94,29 @@ export function toStored(state: TabState): StoredTabState {
 /** Validates what storage.session gave back; null if it isn't a tab state. */
 export function fromStored(value: unknown): TabState | null {
   if (!isRecord(value)) return null;
-  const { pageHost, startedAt, requests, noIpCount, errorCount } = value;
+  const { pageHost, startedAt, requests, noIp, errorCount } = value;
   if (
     typeof pageHost !== 'string' ||
     typeof startedAt !== 'number' ||
     !Array.isArray(requests) ||
-    !isCount(noIpCount) ||
+    !Array.isArray(noIp) ||
     !isCount(errorCount)
   ) {
     return null;
   }
 
-  const state: TabState = { pageHost, startedAt, requests: new Map(), noIpCount, errorCount };
+  const state: TabState = { pageHost, startedAt, requests: new Map(), noIp: new Map(), errorCount };
   for (const row of requests) {
     if (!Array.isArray(row) || row.length !== 3) return null;
     const [host, ip, count] = row;
     if (typeof host !== 'string' || typeof ip !== 'string' || !isCount(count)) return null;
     addRequests(state, host, ip, count);
+  }
+  for (const row of noIp) {
+    if (!Array.isArray(row) || row.length !== 2) return null;
+    const [host, count] = row;
+    if (typeof host !== 'string' || !isCount(count)) return null;
+    addCount(state.noIp, host, count);
   }
   return state;
 }
