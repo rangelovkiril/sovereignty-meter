@@ -101,6 +101,7 @@ test('unknown is never counted as outside', () => {
   const report = aggregate(state, info, 'eu27');
 
   assert.equal(report.unresolvedRequests, 3);
+  assert.equal(report.failedRequests, 1); // only 9.9.9.9 is an outage
   assert.equal(report.jurisdictionInShare, 1); // 1 in, 0 out
   // Resolved ones are still listed; the failed one is not.
   assert.deepEqual(
@@ -118,6 +119,7 @@ test('a prefix nobody announces is unresolved', () => {
   const info = new Map<string, IpInfo>([['240.0.0.1', { status: 'resolved', asns: [], locationCountry: null }]]);
   const report = aggregate(state, info, 'eu27');
   assert.equal(report.unresolvedRequests, 2);
+  assert.equal(report.failedRequests, 0);
   assert.equal(report.operators.length, 0);
 });
 

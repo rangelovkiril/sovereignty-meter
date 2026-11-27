@@ -229,8 +229,16 @@ only blanks that field.
 - *No data* — page loaded before install/reload: "reload the page".
 
 **Badge.** One number: EU-jurisdiction %. Slate `#3B4C55` / white text under
-50, sand `#E9B565` / ink text at 50 and above; `…` while looking up, `?` in fog,
-nothing on browser pages. Throttled to ~1 update/s per tab.
+50, sand `#E9B565` / ink text at 50 and above (by the rounded number); `…`
+while looking up, `?` in fog, nothing on browser pages. Throttled to ~1
+update/s per tab (immediate, then one trailing update).
+- *Fog:* failed lookups ≥ 50 % of public requests (with an IP, not local).
+  Below that the number stands on the resolved part and the popup lists the
+  unresolved count. A failed lookup (RIPEstat error) is not the same as an
+  unknown jurisdiction (`EU` code, unannounced prefix): only failures count.
+- *Looking up:* anything pending. *Nothing pending, nothing known:* `?`.
+- *No badge* when there is nothing public to measure: only local addresses or
+  no IPs (e.g. an app on localhost).
 
 **Icon.** The lighthouse on its rock (Brand book 05), PNG at 16/32/48/128 in
 `public/icon/`.
@@ -258,6 +266,9 @@ sovereignty-meter/
 │  ├─ tab-state.ts   # per-tab counters, stored form + validation (pure)
 │  ├─ tab-store.ts   # memory cache ↔ storage.session, debounced writes
 │  ├─ resolver.ts    # caches ↔ storage.local, RIPEstat on a miss, notifies
+│  ├─ report.ts      # tab state + caches → TabReport
+│  ├─ badge.ts       # TabReport → badge text/colours (pure)
+│  ├─ badge-updater.ts  # throttled action/browserAction calls
 │  ├─ guards.ts      # shared type guards
 │  ├─ messages.ts
 │  └─ storage.ts
@@ -288,6 +299,7 @@ Workshop).
 | SPA navigation | No new `main_frame` → accumulates; documented limitation |
 | bfcache back navigation | Shows last loaded page's data; documented |
 | Blocked by ad blocker | `onErrorOccurred` → `errorCount` |
+| Chrome: navigation to a browser page | No webRequest event, so the old badge may stay (Firefox resets tab badges on navigation). Verify; fix in step 15 |
 | Prerender tab swap | `tabs.onReplaced` drops the removed tab's state; verify Chrome's prerender `tabId` behaviour |
 | Thousands of requests | One counter per (host, IP) pair, so size grows with distinct pairs, not requests; no cap yet (revisit in step 15); throttle badge |
 
@@ -339,7 +351,8 @@ and a short note of what Kiril should be able to explain.
 - [x] Step 5 — cache (pure functions; loading/saving comes with step 6–7)
 - [x] Step 6 — background collection
 - [x] Step 7 — resolver wiring, aggregation
-- [ ] Step 8 — badge
+- [x] Step 8 — badge
+- [ ] Step 9 — messaging
 
 ## 10. Findings
 

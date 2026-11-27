@@ -81,13 +81,14 @@ function notify(): void {
 
 // --- Resolving ------------------------------------------------------------------
 
-/** What we know right now about each IP, from the caches only. */
-export async function ipInfoFor(ips: Iterable<string>): Promise<Map<string, IpInfo>> {
+/**
+ * A synchronous "what do the caches know about this IP" function. Async only
+ * to load the caches, so callers can do all their waiting first.
+ */
+export async function ipInfoLookup(): Promise<(ip: string) => IpInfo> {
   const caches = await loadCaches();
   const now = Date.now();
-  const info = new Map<string, IpInfo>();
-  for (const ip of ips) info.set(ip, cachedIpInfo(caches, ip, now));
-  return info;
+  return (ip) => cachedIpInfo(caches, ip, now);
 }
 
 /** Resolutions in progress by IP, so a burst of requests asks only once. */

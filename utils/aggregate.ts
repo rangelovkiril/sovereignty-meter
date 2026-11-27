@@ -15,8 +15,8 @@ export interface AsnInfo {
 export type IpInfo =
   | { status: 'local' } // private address, never looked up
   | { status: 'pending' } // not looked up yet, or in flight
-  | { status: 'failed' } // lookup failed recently, or nobody announces it
-  | { status: 'resolved'; asns: AsnInfo[]; locationCountry: string | null };
+  | { status: 'failed' } // lookup failed recently (RIPEstat error)
+  | { status: 'resolved'; asns: AsnInfo[]; locationCountry: string | null }; // asns empty: unannounced
 
 export interface OperatorRow {
   asn: number;
@@ -44,6 +44,8 @@ export interface TabReport {
   pendingRequests: number;
   /** Jurisdiction unknown: failed lookups, unknown or disputed country. */
   unresolvedRequests: number;
+  /** Part of unresolvedRequests whose lookup failed: decides the fog state. */
+  failedRequests: number;
   /** No IP, and no known IP for their host either. */
   noIpRequests: number;
   /** No IP of their own, counted for their host's known IP. */
@@ -113,6 +115,7 @@ export function aggregate(
   let local = 0;
   let pending = 0;
   let unresolved = 0;
+  let failed = 0;
   let withIp = 0;
   let ipv6 = 0;
   // One row per set of origin ASNs: a multi-origin prefix is its own row.
@@ -131,9 +134,14 @@ export function aggregate(
       pending += requests;
       continue;
     }
-    const [primary, ...others] = info.status === 'resolved' ? info.asns : [];
-    if (info.status === 'failed' || primary === undefined) {
+    if (info.status === 'failed') {
+      failed += requests;
       unresolved += requests;
+      continue;
+    }
+    const [primary, ...others] = info.asns;
+    if (primary === undefined) {
+      unresolved += requests; // unannounced prefix
       continue;
     }
 
@@ -194,6 +202,7 @@ export function aggregate(
     localRequests: local,
     pendingRequests: pending,
     unresolvedRequests: unresolved,
+    failedRequests: failed,
     noIpRequests: noIp,
     inheritedRequests: inherited,
     errorCount: state.errorCount,

@@ -130,9 +130,13 @@ test('cachedIpInfo: pending until prefix, location and every ASN are known', () 
   assert.equal(cachedIpInfo({ ...full, asn: {} }, '1.1.1.1', NOW).status, 'pending');
 });
 
-test('cachedIpInfo: failed or unannounced prefix is failed', () => {
+test('cachedIpInfo: a failed lookup is failed, an unannounced prefix is resolved without ASNs', () => {
   assert.equal(cachedIpInfo(caches({ prefix: { '9.9.9.9/32': failed() } }), '9.9.9.9', NOW).status, 'failed');
-  assert.equal(cachedIpInfo(caches({ prefix: { '240.0.0.1/32': ok([]) } }), '240.0.0.1', NOW).status, 'failed');
+  assert.deepEqual(cachedIpInfo(caches({ prefix: { '240.0.0.1/32': ok([]) } }), '240.0.0.1', NOW), {
+    status: 'resolved',
+    asns: [],
+    locationCountry: null,
+  });
 });
 
 test('cachedIpInfo: failed location or ASN only blanks that field', () => {

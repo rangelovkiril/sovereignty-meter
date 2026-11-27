@@ -112,8 +112,9 @@ export function cachedIpInfo(caches: Caches, ip: string, now: number): IpInfo {
 
   const prefix = lookupPrefix(caches.prefix, parsed, now);
   if (prefix.kind === 'miss') return { status: 'pending' };
-  // Failed, or announced by nobody: no jurisdiction to speak of.
-  if (prefix.kind === 'failed' || prefix.entry.originAsns.length === 0) return { status: 'failed' };
+  if (prefix.kind === 'failed') return { status: 'failed' };
+  // Announced by nobody: a real answer (not an outage), just no jurisdiction.
+  if (prefix.entry.originAsns.length === 0) return { status: 'resolved', asns: [], locationCountry: null };
 
   const geo = lookupPrefix(caches.geo, parsed, now);
   if (geo.kind === 'miss') return { status: 'pending' };

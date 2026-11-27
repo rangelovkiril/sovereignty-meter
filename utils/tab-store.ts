@@ -68,6 +68,11 @@ export async function addError(tabId: number): Promise<void> {
   markDirty(tabId);
 }
 
+/** Tabs with data in memory: the ones whose badge may change. */
+export function trackedTabIds(): number[] {
+  return [...tabs].filter(([, state]) => state !== null).map(([tabId]) => tabId);
+}
+
 export async function removeTab(tabId: number): Promise<void> {
   tabs.delete(tabId);
   dirty.delete(tabId);

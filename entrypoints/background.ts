@@ -1,8 +1,9 @@
 import { browser } from 'wxt/browser';
 import { defineBackground } from 'wxt/utils/define-background';
 
-import { resolve } from '../utils/resolver.ts';
-import { addCompleted, addError, removeTab, startPage } from '../utils/tab-store.ts';
+import { forgetTab, scheduleBadge } from '../utils/badge-updater.ts';
+import { onResolved, resolve } from '../utils/resolver.ts';
+import { addCompleted, addError, removeTab, startPage, trackedTabIds } from '../utils/tab-store.ts';
 
 function logError(error: unknown): void {
   console.error('Sovereignty Meter:', error);
@@ -16,7 +17,9 @@ export default defineBackground(() => {
 
   browser.webRequest.onBeforeRequest.addListener(
     (details) => {
-      if (details.tabId >= 0) startPage(details.tabId, details.url);
+      if (details.tabId < 0) return undefined;
+      startPage(details.tabId, details.url);
+      scheduleBadge(details.tabId); // clears the previous page's number
       return undefined;
     },
     { urls: ['<all_urls>'], types: ['main_frame'] },
@@ -25,8 +28,12 @@ export default defineBackground(() => {
   browser.webRequest.onCompleted.addListener(
     (details) => {
       if (details.tabId < 0) return;
-      addCompleted(details.tabId, details.url, details.ip)
-        .then((serverIp) => (serverIp === null ? undefined : resolve(serverIp)))
+      const { tabId } = details;
+      addCompleted(tabId, details.url, details.ip)
+        .then((serverIp) => {
+          scheduleBadge(tabId);
+          return serverIp === null ? undefined : resolve(serverIp);
+        })
         .catch(logError);
     },
     { urls: ['<all_urls>'] },
@@ -40,7 +47,13 @@ export default defineBackground(() => {
     { urls: ['<all_urls>'] },
   );
 
+  // New RIPEstat answers can change any tab's numbers.
+  onResolved(() => {
+    for (const tabId of trackedTabIds()) scheduleBadge(tabId);
+  });
+
   browser.tabs.onRemoved.addListener((tabId) => {
+    forgetTab(tabId);
     removeTab(tabId).catch(logError);
   });
 

@@ -3,6 +3,9 @@
 
 export type Region = 'eu27' | 'eea' | 'eea-ch';
 
+/** Until settings exist (step 14). */
+export const DEFAULT_REGION: Region = 'eu27';
+
 export type Verdict = 'in' | 'out' | 'unknown' | 'local';
 
 /** A country on its own is never `local`; only a private IP is. */
