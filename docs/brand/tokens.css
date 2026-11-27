@@ -1,0 +1,61 @@
+/* Sovereignty Meter — design tokens (from Brand book 02 · Colour and type).
+   Interface tokens switch with prefers-color-scheme; scene tokens are per state. */
+
+:root {
+  /* Interface · day */
+  --surface: #EEF2F0;
+  --ink: #1F2D33;
+  --muted: #4E5E66;
+  --rule: #D5DEDC;
+  --accent: #9A5222;        /* links */
+  --accent-hover: #7A4019;
+
+  /* Scene · day */
+  --sky: #DCE6E3;
+  --far-range: #B9CBC6;
+  --near-ridge: #8FAAA5;
+  --snow: #F2F1EA;
+  --water: #6E9696;
+  --glint: #94B5B3;
+  --rock: #5E6E6A;
+  --lamp: #FFE29A;
+
+  /* Fleet (theme-independent) */
+  --hull-slate: #3B4C55;
+  --deep: #2A363D;
+  --terracotta: #C9735E;
+  --sand: #E9B565;
+  --sage: #B5BF95;
+  --paint: #F7F2E8;
+  --steel-blue: #6E9AA8;
+
+  /* Badge */
+  --badge-low-bg: #3B4C55;  /* < 50 % EU jurisdiction */
+  --badge-low-fg: #FFFFFF;
+  --badge-high-bg: #E9B565; /* ≥ 50 % */
+  --badge-high-fg: #1F2D33;
+  --badge-neutral-bg: #4E5E66; /* … looking up, ? fog */
+
+  /* Type */
+  --font-ui: 'Nunito', system-ui, sans-serif;            /* 500 text, 700 names, 800 headline */
+  --font-data: 'JetBrains Mono', ui-monospace, monospace; /* 400/500: ASNs, hosts, counts */
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    /* Interface · night */
+    --surface: #0F1E25;
+    --ink: #E6ECEA;
+    --muted: #9DB0B3;
+    --rule: #22363F;
+    --accent: #E9B565;
+
+    /* Scene · night */
+    --sky: #13262E;
+    --far-range: #1E3640;
+    --near-ridge: #284653;
+    --snow: #3A5560;
+    --water: #0B2229;
+    --glint: #2C4C55;
+  }
+}
