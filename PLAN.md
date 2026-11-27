@@ -67,7 +67,8 @@ now: classification is an object with axes, so a future `entity` axis fits.
 | UI | Vanilla TS + DOM + plain CSS | Small UI; no framework to defend |
 | WXT auto-imports | Off (`imports: false`) | Explicit imports, no magic |
 | Primary axis | Jurisdiction = RIR registration country of the **origin ASN** | Sovereignty is about law, not geography; origin AS, not prefix holder (BYOIP) |
-| Secondary axis | Location = RIPEstat `maxmind-geo-lite` for the prefix | Shown, but labelled as distorted by anycast |
+| Secondary axis | Location = RIPEstat `maxmind-geo-lite`, queried per IP, cached by the sub-prefix it returns | Shown, but labelled as distorted by anycast; per-IP gives one country instead of a mixed list for a big BGP prefix; `"?"` → unknown |
+| Holder name | Text after the first `" - "` of `as-overview` `holder` (whole string if absent); raw value cached | `"CLOUDFLARENET - Cloudflare, Inc."` → `Cloudflare, Inc.`; parsing at display time keeps the cache valid if the rule changes |
 | Operator class | Curated table, ~30 common ASNs → class; else `other` | RIPEstat has no such field; honest and explainable |
 | Flags | flag-icons SVGs (4×3) copied into `public/flags/` with its MIT licence | Assets, not code; emoji flags don't render on Windows |
 | Fonts | Nunito + JetBrains Mono as local woff2 (OFL) | Loading Google Fonts from a sovereignty tool would be an own goal |
@@ -98,15 +99,16 @@ moves it (Chrome prerender). Requests with `tabId === -1` are ignored.
 
 **Resolver.** Normalise IP (IPv4-mapped IPv6, brackets, case). Private ranges
 (RFC1918, `127/8`, `::1`, `fc00::/7`, `169.254/16`, `100.64/10`) → `local`, no
-lookup. Otherwise longest-prefix match against cached prefixes (linear scan
-with `BigInt` masks, v4 and v6 alike). On a miss:
+lookup. Otherwise longest-prefix match against the cached prefixes (linear
+scan with `BigInt` masks, v4 and v6 alike) — once in `prefixCache` for origin
+ASNs, once in `geoCache` for location. On a miss:
 
 | Call | Resource | Gives | Cached by |
 |---|---|---|---|
 | `network-info` | IP | prefix, origin ASN(s) | prefix |
 | `as-overview` | ASN | holder name | ASN |
 | `rir-stats-country` | ASN | registration country (jurisdiction) | ASN |
-| `maxmind-geo-lite` | prefix | location(s), possibly several with % | prefix |
+| `maxmind-geo-lite` | IP | location country (`"?"` → unknown) + sub-prefix it applies to | that sub-prefix |
 
 In-flight lookups are deduplicated with `Map<string, Promise>`. Timeout 8 s
 (`AbortSignal.timeout`), two retries with exponential backoff on 429/5xx,
@@ -151,18 +153,20 @@ The popup gets the tab with `tabs.query({ active: true, currentWindow: true })`
 }
 
 // storage.local — cache
-prefixCache: Record<string /* CIDR */, {
-  originAsns: number[]; geo: { country: string; pct: number }[];
-  fetchedAt: number; status: 'ok' | 'error';
+prefixCache: Record<string /* BGP prefix, CIDR */, {
+  originAsns: number[]; fetchedAt: number; status: 'ok' | 'error';
 }>
-asnCache: Record<number, { holder: string | null; regCountry: string | null; fetchedAt: number }>
+geoCache: Record<string /* maxmind sub-prefix, CIDR */, {
+  country: string | null; fetchedAt: number; status: 'ok' | 'error';
+}>
+asnCache: Record<number, { holder: string | null /* raw */; regCountry: string | null; fetchedAt: number }>
 
 // storage.sync — settings
 settings: { version: 1; region: 'eu27' | 'eea' | 'eea-ch' }
 ```
 
-TTL: prefix/ASN 7 days, errors ~10 min. Cache capped (~5000 prefixes), oldest
-`fetchedAt` evicted first.
+TTL: prefix/geo/ASN 7 days, errors ~10 min. Prefix and geo caches capped
+(~5000 entries each), oldest `fetchedAt` evicted first.
 
 ## 5. UI (from the Brand book)
 
@@ -295,8 +299,55 @@ and a short note of what Kiril should be able to explain.
 - [x] Idea, scope, architecture
 - [x] Design (Brand book)
 - [x] CLAUDE.md, PLAN.md
-- [ ] Step 0 — spike
+- [x] Step 0 — spike (Firefox only; Chrome and ASN counts deferred)
+- [ ] Step 1 — scaffold
 
 ## 10. Findings
 
 _Filled in from the spike and later testing._
+
+### Spike, 2026-11-27 — webRequest (Zen, Firefox 160 base, MV2)
+
+Sites: dnevnik.bg, youtube.com, aws-community-day.bg, dash.cloudflare.com,
+ripe93.ripe.net. Not run: Chrome, and `network-info` per page (so ASNs per
+page are not measured yet). Zen may block trackers on its own; vanilla
+Firefox could differ.
+
+- **No IP ⇒ from cache.** `!ip && !fromCache` never happened. The reverse does
+  not hold: some `fromCache` responses still carry `ip` (dnevnik 18 of 45).
+- **No-IP share is large on repeat visits:** dnevnik 27/57, youtube 13/38;
+  1/22 on a mostly fresh load. The "no IP" category will be visible in the UI.
+  Open idea: a cached request to a host whose IP we already saw in the same
+  tab inherits that IP (`hosts` already stores it).
+- **Few distinct IPs per page:** 1–5 (3–7 hosts) on the tested sites, so
+  lookups are cheap and the cache will absorb most.
+- **IPv6: 0 everywhere**, probably because the test network has none. Test the
+  IPv6 share on a v6 network.
+- **`tabId === -1`: 105 requests** over the session (browser internals) —
+  ignoring them is right.
+- **youtube.com: `main_frame` never reached `onCompleted`** (navigation seen in
+  `onBeforeRequest`). Likely served by the site's service worker or aborted.
+  Reset must hang off `onBeforeRequest`, as planned, not `onCompleted`.
+- **Errors are almost all `NS_ERROR_ABORT`** (plus `NS_BINDING_ABORTED`).
+  Unverified whether Firefox distinguishes "blocked by an extension" from
+  "aborted by the page"; Chrome has `net::ERR_BLOCKED_BY_CLIENT`.
+- **Firefox-only fields:** `thirdParty`, `proxyInfo`, `urlClassification`,
+  `frameAncestors`, `cookieStoreId`. `thirdParty` and `proxyInfo` cover
+  nice-to-haves 1 and 4 in Firefox; Chrome needs its own approach.
+
+### RIPEstat response shapes (probed with AS13335, 1.1.1.0/24, 104.16.0.0/13)
+
+- `network-info`: `data: { asns: string[], prefix: string }` — **ASNs are
+  strings**. IPv6 works. IPv4-mapped IPv6 is converted server-side (with an
+  info message); we still normalise ourselves for cache keys.
+- `as-overview`: `data.holder` is `"HANDLE - Name"`, e.g.
+  `"CLOUDFLARENET - Cloudflare, Inc."`. `data.block.desc` names the RIR.
+- `rir-stats-country`: `data.located_resources[0].location` = `"US"`, `"BG"`.
+- `maxmind-geo-lite`: `data.located_resources[].locations[]` with `country`,
+  `covered_percentage`, `resources` (sub-prefixes). **Unknown country is
+  `"?"`** — e.g. 1.1.1.0/24 is 100% `"?"`, so anycast often yields *unknown*
+  location, not just a distorted one. Querying a big prefix returns a long
+  mixed list (104.16.0.0/13: 62% `"?"`, rest split); querying a **single IP**
+  returns one location plus the sub-prefix it applies to (104.22.2.1 →
+  US, `104.22.2.0/23`). **Decided:** query geo per IP and cache by that
+  sub-prefix (see Decisions, Storage).
