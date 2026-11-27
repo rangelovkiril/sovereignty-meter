@@ -12,6 +12,7 @@ import {
   REGION_SHORT,
 } from '../../utils/format.ts';
 import type { UnsupportedReason } from '../../utils/messages.ts';
+import { drawScene } from './scene.ts';
 
 /** What the state button does; main.ts acts on it. */
 export type StateAction = 'retry' | 'reload';
@@ -110,6 +111,7 @@ export function renderReport(report: TabReport): void {
   }
   byId('state').hidden = true;
   byId('report').hidden = false;
+  drawScene(report.operators, false);
   setHeader(report.pageHost, formatRequests(report.totalRequests));
   setFooter(report);
 
@@ -134,6 +136,7 @@ export function renderReport(report: TabReport): void {
 }
 
 function renderFog(report: TabReport): void {
+  drawScene(report.operators, true);
   setHeader(report.pageHost, `${report.failedRequests} waiting`);
   setFooter(report);
   showState(
@@ -146,6 +149,7 @@ function renderFog(report: TabReport): void {
 
 /** `host` is the tab's host when the browser lets us see it (not on browser pages). */
 export function renderUnsupported(reason: UnsupportedReason, host: string): void {
+  drawScene([], false); // empty harbour
   setFooter(null);
   if (reason === 'restricted-url') {
     setHeader(host, 'browser page');

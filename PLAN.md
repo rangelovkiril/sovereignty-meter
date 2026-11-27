@@ -72,7 +72,7 @@ now: classification is an object with axes, so a future `entity` axis fits.
 | Operator class | Curated table, ~36 common ASNs → class; else `other`. "Local ISP" = Bulgarian access providers for now | RIPEstat has no such field; honest and explainable |
 | Flags | flag-icons 7.6 SVGs (4×3), ISO countries only (249 files, ~1.6 MB) in `public/flags/<cc>.svg`, MIT licence in `public/licenses/` | Assets, not code; emoji flags don't render on Windows. Checked: no scripts, no remote references |
 | Fonts | Nunito + JetBrains Mono as local variable woff2 (OFL, via Fontsource 5.3), subsets latin + latin-ext; `@font-face` in `entrypoints/popup/fonts.css` | Loading Google Fonts from a sovereignty tool would be an own goal. Variable: one file per subset covers all weights; latin-ext for holder names like "Réseaux". UI copy is English and hosts arrive as punycode, so no Cyrillic |
-| Scene rendering | Ship templates as SVG `<symbol>` in popup HTML; code places `<use>` | Little code, no `innerHTML`, easy to explain |
+| Scene rendering | Static scene + ship templates as inline SVG in popup HTML (templates are `<g>` in `<defs>`, lifted from the mock-ups); `utils/harbour.ts` computes placement (pure, tested), `scene.ts` places `<use>` + water strip + flag `<image>`; colours via CSS classes and custom properties (`--hull`, `--boot` per ship), so one drawing serves day, night and fog | Little code, no `innerHTML`, easy to explain. `<g>` rather than `<symbol>`: a symbol is its own viewport and needs a size/viewBox on every `<use>` |
 | Tests | Node's built-in `node:test` for pure utils, run on the `.ts` sources (Node strips types; `erasableSyntaxOnly` keeps them strippable) | No test framework dependency |
 | IP parsing | `ipaddr.js`, wrapped by `utils/ip.ts` (nothing else imports it) | Maintained against the RFCs, no dependencies, widely trusted; hand-written parsers and regexes are a maintenance liability. The wrapper adds strict input (four-part decimal IPv4, no zone ids), IPv4-mapped → IPv4, and our list of local ranges |
 | Supply chain | Trivy scan in CI before release | The extension ships to anyone who installs it; dependencies are scanned, not just trusted |
@@ -218,11 +218,13 @@ headline showed 100% EU from A1 alone.)
     coaster = hosting, tug = local ISP; `other` uses a generic hull.
   - flag above = jurisdiction; small corner flag = location, only when it
     differs.
-  - in the harbour = served from inside the region: up to **5** operators,
+  - in the harbour = served from inside the region (location `in`): up to **5** operators,
     largest first, same scale (2.4 px/unit), staggered waterlines.
   - on the horizon = the **single largest** operator served from outside,
     small, before the rock.
   - everything else is list-only; unresolved requests are never drawn.
+  - unknown location (often anycast CDNs, e.g. Cloudflare) is not drawn either,
+    so such sites can show an empty harbour; the list still has them.
   - an operator always gets the same vessel: colour variation derived
     deterministically from the ASN.
   - night: lamp lit with a beam, ships at 60%; fog: grey ships, no flags, two
@@ -298,6 +300,7 @@ sovereignty-meter/
 │  ├─ popup-port.ts  # port: who watches which tab, retry, cache clear
 │  ├─ guards.ts      # shared type guards
 │  ├─ format.ts      # popup text: percentages, labels, flag paths (pure)
+│  ├─ harbour.ts     # scene layout: which ships, where, paint, flags (pure)
 │  ├─ messages.ts
 │  └─ storage.ts
 ├─ tests/            # node:test, pure utils only
@@ -384,7 +387,8 @@ and a short note of what Kiril should be able to explain.
 - [x] Step 10 — assets
 - [x] Step 11 — popup structure
 - [x] Step 12 — popup states
-- [ ] Step 13 — harbour scene
+- [x] Step 13 — harbour scene
+- [ ] Step 14 — settings
 
 ## 10. Findings
 

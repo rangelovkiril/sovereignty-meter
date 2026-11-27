@@ -42,11 +42,76 @@ body {
   display: none !important;
 }
 
+/* --- Harbour scene -------------------------------------------------------------- */
+
 .scene {
-  height: 136px;
+  display: block;
   flex-shrink: 0;
-  background: var(--sky);
+  /* Scene palette, day (Brand book 02); night values below. */
+  --far: #b9cbc6;
+  --snow: #f2f1ea;
+  --ridge: #8faaa5;
+  --water: #6e9696;
+  --glint: #94b5b3;
+  --rock: #5e6e6a;
+  --rock-light: #73837e;
+  --tower: #f4eee2;
+  --stripe: #c9735e;
+  --lh-dark: #3b4c55;
+  --lamp: #f3e2b0;
 }
+
+@media (prefers-color-scheme: dark) {
+  .scene {
+    --far: #1e3640;
+    --snow: #3a5560;
+    --ridge: #284653;
+    --water: #0b2229;
+    --glint: #2c4c55;
+    --rock: #1a2a30;
+    --rock-light: #22343b;
+    --tower: #b9b3a6;
+    --stripe: #8a4e40;
+    --lh-dark: #0e1a1f;
+    --lamp: #ffe29a;
+  }
+}
+
+.scene .sky { fill: var(--sky); }
+.scene .far { fill: var(--far); }
+.scene .snow { fill: var(--snow); }
+.scene .ridge { fill: var(--ridge); }
+.scene .water { fill: var(--water); }
+.scene .glint { fill: none; stroke: var(--glint); }
+.scene .rock { fill: var(--rock); }
+.scene .rock-light { fill: var(--rock-light); }
+.scene .tower { fill: var(--tower); }
+.scene .stripe { fill: var(--stripe); }
+.scene .lh-dark { fill: var(--lh-dark); }
+.scene .lamp { fill: var(--lamp); }
+.scene .star { fill: #c9d6d4; }
+.scene .moon { fill: #e8e2cf; }
+.scene .mist { fill: #f4f6f4; }
+.scene .mist-bright { fill: #ffffff; }
+
+/* Ship templates: the operator's paint comes in through custom properties set
+   on each <use>; they inherit into the template. */
+.scene .hull { fill: var(--hull); }
+.scene .boot { fill: var(--boot); }
+
+/* Night: lamp lit with its beam, stars, ships dimmed. */
+.scene .night-only { display: none; }
+
+@media (prefers-color-scheme: dark) {
+  .scene .night-only { display: inline; }
+  .scene .ship { filter: brightness(0.6) saturate(0.75); }
+}
+
+/* Fog: grey ships, no flags, mist bands. */
+.scene .mist-bands { display: none; }
+.scene.fog .mist-bands { display: inline; }
+.scene.fog #flags { display: none; }
+.scene.fog .ship { filter: grayscale(1) opacity(0.5); }
 
 .content {
   flex-grow: 1;
