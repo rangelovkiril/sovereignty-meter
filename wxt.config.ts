@@ -6,9 +6,11 @@ export default defineConfig({
   imports: false,
 
   // The Firefox sources zip skips dotfiles by default; AMO reviewers need
-  // .node-version to rebuild with the same Node.
+  // .node-version to rebuild with the same Node. includeSources *replaces*
+  // WXT's default ["**/*"], so that has to be listed too (WXT's excludes —
+  // node_modules, tests, .output — still apply).
   zip: {
-    includeSources: ['.node-version'],
+    includeSources: ['**/*', '.node-version'],
   },
 
   // A function so Firefox-only keys stay out of the Chrome manifest.
