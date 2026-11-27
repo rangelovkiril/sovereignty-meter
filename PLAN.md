@@ -240,11 +240,18 @@ headline showed 100% EU from A1 alone.)
 
 **States.**
 - *Day* / *Night* — `prefers-color-scheme`; palettes in Brand book 02.
-- *Looking up* — badge `…`; list shows pending count.
-- *Fog* — lookups failing: ships grey, flags gone, nothing counted; retry.
+- *Looking up* — badge `…`; list shows a "Looking up, not counted yet" row.
+- *Fog* — same rule as the badge (`isFog` in `badge.ts`); header "N waiting",
+  Brand book copy, **Retry** → `lookup:retry`. The background always answers a
+  retry with a fresh report, so the button never stays on "Retrying…".
 - *Unsupported page* — browser pages (`chrome://`, `about:`, store pages):
-  short explanation, no badge.
-- *No data* — page loaded before install/reload: "reload the page".
+  "No ships call here", no badge. No URL in the header: without `tabs` the
+  browser doesn't give it to us.
+- *No data* — page loaded before install/reload: "Reload to see the fleet",
+  button **Reload page** → `tabs.reload(tabId)` (no permission needed); the new
+  report arrives over the port.
+- The popup stays 380 × 600 in every state (the state mock-ups are 420 high),
+  so it never resizes in front of the user.
 
 **Badge.** One number: EU-jurisdiction %. Slate `#3B4C55` / white text under
 50, sand `#E9B565` / ink text at 50 and above (by the rounded number); `…`
@@ -376,7 +383,8 @@ and a short note of what Kiril should be able to explain.
 - [x] Step 9 — messaging
 - [x] Step 10 — assets
 - [x] Step 11 — popup structure
-- [ ] Step 12 — popup states
+- [x] Step 12 — popup states
+- [ ] Step 13 — harbour scene
 
 ## 10. Findings
 
@@ -416,6 +424,14 @@ Firefox could differ.
 - **Firefox-only fields:** `thirdParty`, `proxyInfo`, `urlClassification`,
   `frameAncestors`, `cookieStoreId`. `thirdParty` and `proxyInfo` cover
   nice-to-haves 1 and 4 in Firefox; Chrome needs its own approach.
+
+### The headline example, 2026-11-28 (Firefox, step 11)
+
+instagram.com: **100% EU location, 36% EU jurisdiction.** Facebook, Inc.
+(AS32934, US) 80 requests and A1 Bulgaria (AS8717, BG) 45 — Meta's cache
+servers inside A1's network, so their origin AS is A1's. Every server is in
+Bulgaria; most of the traffic is under US jurisdiction. Use it in the README
+and at the defence.
 
 ### Build
 

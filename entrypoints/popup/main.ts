@@ -4,40 +4,73 @@
 import { browser, type Browser } from 'wxt/browser';
 
 import { isBackgroundMessage, PORT_NAME, type PopupMessage } from '../../utils/messages.ts';
-import { renderReport, renderUnsupported } from './render.ts';
+import { markActionBusy, renderReport, renderUnsupported } from './render.ts';
 
 const RECONNECT_DELAY_MS = 500;
 
-function send(port: Browser.runtime.Port, message: PopupMessage): void {
-  port.postMessage(message);
+/** The open port; replaced when we reconnect. */
+let port: Browser.runtime.Port | null = null;
+
+function send(message: PopupMessage): void {
+  port?.postMessage(message);
 }
 
-function connect(tabId: number): void {
-  const port = browser.runtime.connect({ name: PORT_NAME });
+/** The tab's host, if the browser shows us its URL (it doesn't on browser pages). */
+function hostOf(url: string | undefined): string {
+  if (url === undefined) return '';
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return '';
+  }
+}
 
-  port.onMessage.addListener((message: unknown) => {
+function connect(tabId: number, host: string): void {
+  const current = browser.runtime.connect({ name: PORT_NAME });
+  port = current;
+
+  current.onMessage.addListener((message: unknown) => {
     if (!isBackgroundMessage(message)) return;
     if (message.type === 'report:update') renderReport(message.report);
-    else renderUnsupported(message.reason);
+    else renderUnsupported(message.reason, host);
   });
 
   // Chrome stopped the service worker (or it restarted): connect again. The
   // next connect wakes it up. When the popup itself closes, this code is gone.
-  port.onDisconnect.addListener(() => {
-    setTimeout(() => connect(tabId), RECONNECT_DELAY_MS);
+  current.onDisconnect.addListener(() => {
+    port = null;
+    setTimeout(() => connect(tabId, host), RECONNECT_DELAY_MS);
   });
 
-  send(port, { type: 'report:watch', tabId });
+  send({ type: 'report:watch', tabId });
+}
+
+function listenForActions(tabId: number): void {
+  const button = document.getElementById('state-action');
+  button?.addEventListener('click', () => {
+    const action = button.dataset.action; // set by render.ts
+    if (action === 'retry') {
+      // Fresh answers arrive as report updates and re-render the popup.
+      markActionBusy('Retrying…');
+      send({ type: 'lookup:retry' });
+    } else if (action === 'reload') {
+      // The new page's report arrives over the port by itself.
+      markActionBusy('Reloading…');
+      browser.tabs.reload(tabId).catch((error: unknown) => console.error('Sovereignty Meter:', error));
+    }
+  });
 }
 
 async function start(): Promise<void> {
-  // The tab's id needs no `tabs` permission.
+  // The tab's id needs no `tabs` permission; its url only shows on pages our
+  // host permission covers.
   const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
   if (tab?.id === undefined) {
-    renderUnsupported('restricted-url');
+    renderUnsupported('restricted-url', '');
     return;
   }
-  connect(tab.id);
+  listenForActions(tab.id);
+  connect(tab.id, hostOf(tab.url));
 }
 
 start().catch((error: unknown) => console.error('Sovereignty Meter:', error));

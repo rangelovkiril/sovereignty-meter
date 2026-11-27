@@ -54,9 +54,11 @@ async function handle(message: PopupMessage, tabId: number | null, port: Port): 
       post(port, await messageFor(message.tabId, await getReport(message.tabId)));
       return;
     case 'lookup:retry': {
-      const state = tabId === null ? null : await getTabState(tabId);
-      // New answers (or new failures) notify, which refreshes badge and popup.
+      if (tabId === null) return;
+      const state = await getTabState(tabId);
       if (state !== null) await retryFailed(ipsOf(state));
+      // Always answer, even if nothing had to be fetched: the popup waits for it.
+      post(port, await messageFor(tabId, await getReport(tabId)));
       return;
     }
     case 'cache:clear':

@@ -18,6 +18,17 @@ const WHITE = '#FFFFFF';
 /** At least this share of public requests failed to resolve → fog. */
 export const FOG_THRESHOLD = 0.5;
 
+/** Requests to public servers: everything with an IP except local ones. */
+export function publicRequests(report: TabReport): number {
+  return report.totalRequests - report.noIpRequests - report.localRequests;
+}
+
+/** RIPEstat is failing for too much of the page to show a number (badge and popup). */
+export function isFog(report: TabReport): boolean {
+  const count = publicRequests(report);
+  return count > 0 && report.failedRequests >= count * FOG_THRESHOLD;
+}
+
 /**
  * null means no badge at all: no data for the tab, or nothing to measure
  * (only local addresses or no IPs, e.g. an app on localhost).
@@ -25,13 +36,8 @@ export const FOG_THRESHOLD = 0.5;
 export function badgeFor(report: TabReport | null): Badge | null {
   if (report === null) return null;
 
-  // Requests to public servers: everything with an IP except local ones.
-  const publicRequests = report.totalRequests - report.noIpRequests - report.localRequests;
-  if (publicRequests === 0) return null;
-
-  if (report.failedRequests >= publicRequests * FOG_THRESHOLD) {
-    return { text: '?', background: MUTED, color: WHITE };
-  }
+  if (publicRequests(report) === 0) return null;
+  if (isFog(report)) return { text: '?', background: MUTED, color: WHITE };
   if (report.pendingRequests > 0) {
     return { text: '…', background: MUTED, color: WHITE };
   }
