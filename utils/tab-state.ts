@@ -62,6 +62,15 @@ export function recordCompleted(state: TabState, url: string, ip: unknown): stri
   return serverIp;
 }
 
+/** Every distinct server IP seen in the tab. */
+export function ipsOf(state: TabState): Set<string> {
+  const ips = new Set<string>();
+  for (const byIp of state.requests.values()) {
+    for (const ip of byIp.keys()) ips.add(ip);
+  }
+  return ips;
+}
+
 export function recordError(state: TabState): void {
   state.errorCount++;
 }

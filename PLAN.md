@@ -143,21 +143,33 @@ percentages, unresolved count, no-IP count, IPv6 share, pending count.
 
 ### Messages (`utils/messages.ts`)
 
+Everything goes over one long-lived port the popup opens; no one-shot
+messages (returning a Promise from `onMessage` differs between Chrome and
+Firefox, and one channel means no ordering issues between the first report
+and updates).
+
 ```ts
-// popup → background, one-shot
-type Request =
-  | { type: 'report:get'; tabId: number }
-  | { type: 'lookup:retry'; tabId: number }
+// popup → background
+type PopupMessage =
+  | { type: 'report:watch'; tabId: number }  // report now, then on every change
+  | { type: 'lookup:retry' }                 // forget failures, ask again
   | { type: 'cache:clear' };
 
-// background → popup over a long-lived port while the popup is open
-type PortMessage =
+// background → popup
+type BackgroundMessage =
   | { type: 'report:update'; report: TabReport }
   | { type: 'report:unsupported'; reason: 'restricted-url' | 'no-data' };
 ```
 
 The popup gets the tab with `tabs.query({ active: true, currentWindow: true })`
-(`id` needs no `tabs` permission), then opens `runtime.connect({ name: 'report' })`.
+(`id` needs no `tabs` permission), opens `runtime.connect({ name: 'report' })`
+and sends `report:watch`. The background accepts only ports whose
+`sender.id` is ours, validates every message, and pushes updates through the
+same throttled refresh as the badge. The reason for no data is decided in the
+background: `tabs.get(tabId).url` is only present for pages our host
+permission covers, so no URL = browser page; a visible URL = loaded before us
+("reload"), except extension stores (listed hosts). If Chrome stops the service
+worker, the port disconnects: the popup must reconnect (step 11).
 
 ### Storage
 
@@ -268,7 +280,8 @@ sovereignty-meter/
 │  ├─ resolver.ts    # caches ↔ storage.local, RIPEstat on a miss, notifies
 │  ├─ report.ts      # tab state + caches → TabReport
 │  ├─ badge.ts       # TabReport → badge text/colours (pure)
-│  ├─ badge-updater.ts  # throttled action/browserAction calls
+│  ├─ tab-refresh.ts # throttled: report → badge + open popup
+│  ├─ popup-port.ts  # port: who watches which tab, retry, cache clear
 │  ├─ guards.ts      # shared type guards
 │  ├─ messages.ts
 │  └─ storage.ts
@@ -352,7 +365,8 @@ and a short note of what Kiril should be able to explain.
 - [x] Step 6 — background collection
 - [x] Step 7 — resolver wiring, aggregation
 - [x] Step 8 — badge
-- [ ] Step 9 — messaging
+- [x] Step 9 — messaging
+- [ ] Step 10 — assets
 
 ## 10. Findings
 

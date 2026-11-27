@@ -3,6 +3,7 @@
 import { aggregate, type IpInfo, type TabReport } from './aggregate.ts';
 import { DEFAULT_REGION } from './classify.ts';
 import { ipInfoLookup } from './resolver.ts';
+import { ipsOf } from './tab-state.ts';
 import { getTabState } from './tab-store.ts';
 
 /** null if we have no data for the tab (browser page, or loaded before us). */
@@ -14,8 +15,6 @@ export async function getReport(tabId: number): Promise<TabReport | null> {
   if (state === null) return null;
 
   const info = new Map<string, IpInfo>();
-  for (const byIp of state.requests.values()) {
-    for (const ip of byIp.keys()) info.set(ip, infoOf(ip));
-  }
+  for (const ip of ipsOf(state)) info.set(ip, infoOf(ip));
   return aggregate(state, info, DEFAULT_REGION);
 }

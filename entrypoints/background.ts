@@ -1,8 +1,9 @@
 import { browser } from 'wxt/browser';
 import { defineBackground } from 'wxt/utils/define-background';
 
-import { forgetTab, scheduleBadge } from '../utils/badge-updater.ts';
+import { acceptPort } from '../utils/popup-port.ts';
 import { onResolved, resolve } from '../utils/resolver.ts';
+import { forgetTab, scheduleRefresh } from '../utils/tab-refresh.ts';
 import { addCompleted, addError, removeTab, startPage, trackedTabIds } from '../utils/tab-store.ts';
 
 function logError(error: unknown): void {
@@ -19,7 +20,7 @@ export default defineBackground(() => {
     (details) => {
       if (details.tabId < 0) return undefined;
       startPage(details.tabId, details.url);
-      scheduleBadge(details.tabId); // clears the previous page's number
+      scheduleRefresh(details.tabId); // clears the previous page's number
       return undefined;
     },
     { urls: ['<all_urls>'], types: ['main_frame'] },
@@ -31,7 +32,7 @@ export default defineBackground(() => {
       const { tabId } = details;
       addCompleted(tabId, details.url, details.ip)
         .then((serverIp) => {
-          scheduleBadge(tabId);
+          scheduleRefresh(tabId);
           return serverIp === null ? undefined : resolve(serverIp);
         })
         .catch(logError);
@@ -49,8 +50,11 @@ export default defineBackground(() => {
 
   // New RIPEstat answers can change any tab's numbers.
   onResolved(() => {
-    for (const tabId of trackedTabIds()) scheduleBadge(tabId);
+    for (const tabId of trackedTabIds()) scheduleRefresh(tabId);
   });
+
+  // The popup connects while it is open (see utils/messages.ts).
+  browser.runtime.onConnect.addListener(acceptPort);
 
   browser.tabs.onRemoved.addListener((tabId) => {
     forgetTab(tabId);

@@ -92,6 +92,13 @@ export function prune<T extends CacheEntry>(
   for (const [key] of entries.slice(0, entries.length - max)) delete cache[key];
 }
 
+/** Drops the failures (negative cache) so they are asked again. In place. */
+export function removeErrors<T extends CacheEntry>(cache: Record<string, T>): void {
+  for (const [key, entry] of Object.entries(cache)) {
+    if (entry.status === 'error') delete cache[key];
+  }
+}
+
 // --- Everything we know about one IP --------------------------------------------
 
 export interface Caches {

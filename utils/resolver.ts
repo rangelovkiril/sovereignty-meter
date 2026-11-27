@@ -14,6 +14,7 @@ import {
   lookupPrefix,
   prune,
   readCache,
+  removeErrors,
   type Caches,
 } from './cache.ts';
 import { hostPrefix, isPrivate, parseIp, type Ip } from './ip.ts';
@@ -89,6 +90,26 @@ export async function ipInfoLookup(): Promise<(ip: string) => IpInfo> {
   const caches = await loadCaches();
   const now = Date.now();
   return (ip) => cachedIpInfo(caches, ip, now);
+}
+
+/** "Retry" in the fog state: forget recent failures, then ask again. */
+export async function retryFailed(ips: Iterable<string>): Promise<void> {
+  const caches = await loadCaches();
+  removeErrors(caches.prefix);
+  removeErrors(caches.geo);
+  removeErrors(caches.asn);
+  await Promise.all([...ips].map((ip) => resolve(ip)));
+}
+
+/** Drops every cached answer, in memory and in storage.local. */
+export async function clearCaches(): Promise<void> {
+  const caches = await loadCaches();
+  // Emptied in place: the same objects are shared by everything holding them.
+  for (const cache of [caches.prefix, caches.geo, caches.asn]) {
+    for (const key of Object.keys(cache)) delete cache[key];
+  }
+  await browser.storage.local.remove(Object.values(STORAGE_KEYS));
+  notify();
 }
 
 /** Resolutions in progress by IP, so a burst of requests asks only once. */

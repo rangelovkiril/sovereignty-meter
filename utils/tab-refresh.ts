@@ -1,8 +1,11 @@
-// Applies badgeFor() to the toolbar, at most about once a second per tab.
+// When a tab's data changes: recompute its report, at most about once a
+// second, and show it on the badge and in an open popup.
 
 import { browser } from 'wxt/browser';
 
+import type { TabReport } from './aggregate.ts';
 import { badgeFor } from './badge.ts';
+import { publishReport } from './popup-port.ts';
 import { getReport } from './report.ts';
 
 const THROTTLE_MS = 1000;
@@ -24,10 +27,10 @@ const timers = new Map<number, ReturnType<typeof setTimeout>>();
 const updateAgain = new Set<number>();
 
 /**
- * Updates the tab's badge now, then at most once per THROTTLE_MS: changes in
- * between are folded into one more update when the time is up.
+ * Refreshes the tab now, then at most once per THROTTLE_MS: changes in
+ * between are folded into one more refresh when the time is up.
  */
-export function scheduleBadge(tabId: number): void {
+export function scheduleRefresh(tabId: number): void {
   if (timers.has(tabId)) {
     updateAgain.add(tabId);
     return;
@@ -37,7 +40,7 @@ export function scheduleBadge(tabId: number): void {
     tabId,
     setTimeout(() => {
       timers.delete(tabId);
-      if (updateAgain.delete(tabId)) scheduleBadge(tabId);
+      if (updateAgain.delete(tabId)) scheduleRefresh(tabId);
     }, THROTTLE_MS),
   );
 }
@@ -49,7 +52,12 @@ export function forgetTab(tabId: number): void {
 }
 
 async function update(tabId: number): Promise<void> {
-  const badge = badgeFor(await getReport(tabId));
+  const report = await getReport(tabId);
+  await Promise.all([applyBadge(tabId, report), publishReport(tabId, report)]);
+}
+
+async function applyBadge(tabId: number, report: TabReport | null): Promise<void> {
+  const badge = badgeFor(report);
   try {
     await action.setBadgeText({ tabId, text: badge?.text ?? '' });
     if (badge === null) return;

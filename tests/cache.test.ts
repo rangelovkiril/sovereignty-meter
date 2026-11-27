@@ -9,6 +9,7 @@ import {
   isGeoEntry,
   isPrefixEntry,
   readCache,
+  removeErrors,
   type Caches,
   lookupAsn,
   lookupPrefix,
@@ -176,4 +177,10 @@ test('entry guards check each cache shape', () => {
   assert.ok(!isGeoEntry({ status: 'ok', fetchedAt: NOW, country: 7 }));
   assert.ok(isAsnEntry({ status: 'ok', fetchedAt: NOW, holder: 'X', regCountry: null }));
   assert.ok(!isAsnEntry({ status: 'ok', fetchedAt: NOW, holder: 'X' }));
+});
+
+test('removeErrors forgets failures and keeps answers', () => {
+  const cache: Record<string, PrefixEntry> = { '1.1.1.0/24': ok([13335]), '9.9.9.9/32': failed() };
+  removeErrors(cache);
+  assert.deepEqual(Object.keys(cache), ['1.1.1.0/24']);
 });

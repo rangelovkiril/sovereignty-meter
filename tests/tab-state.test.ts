@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { fromStored, newTabState, recordCompleted, recordError, toStored } from '../utils/tab-state.ts';
+import { fromStored, ipsOf, newTabState, recordCompleted, recordError, toStored } from '../utils/tab-state.ts';
 
 const NOW = 1_800_000_000_000;
 
@@ -89,4 +89,13 @@ test('malformed stored data is rejected', () => {
   ]) {
     assert.equal(fromStored(value), null, JSON.stringify(value));
   }
+});
+
+test('ipsOf lists each server IP once', () => {
+  const state = newTabState('https://example.bg/', NOW);
+  recordCompleted(state, 'https://a.example/1', '1.1.1.1');
+  recordCompleted(state, 'https://b.example/1', '1.1.1.1');
+  recordCompleted(state, 'https://b.example/2', '2001:db8::1');
+  recordCompleted(state, 'https://c.example/1', undefined);
+  assert.deepEqual([...ipsOf(state)].sort(), ['1.1.1.1', '2001:db8::1']);
 });
