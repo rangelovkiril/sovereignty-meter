@@ -37,10 +37,6 @@ const WATERLINE_SHIFT = [-2.5, 2.5, -1, 3.5, -2]; // px, so the row breathes
 const WIDEST_HULL = 22; // units (the LNG carrier)
 const MAX_SCALE = 4;
 
-const HORIZON_SCALE = 0.9;
-const HORIZON_CENTRE = 310.1; // before the rock
-const HORIZON_Y = 88;
-
 const SCENE_HEIGHT = 136;
 
 /** Hull / boot-topping pairs from the fleet palette (Brand book 03). */
@@ -98,7 +94,7 @@ export function harbourScale(count: number): number {
   return Math.min(MAX_SCALE, (slot - 6) / WIDEST_HULL);
 }
 
-function place(row: OperatorRow, centre: number, y: number, scale: number, horizon: boolean): ShipPlacement {
+function place(row: OperatorRow, centre: number, y: number, scale: number): ShipPlacement {
   const kind = KIND[row.operatorClass];
   const shape = SHAPE[kind];
   const [hull, boot] = paintFor(row.asn, row.operatorClass);
@@ -116,13 +112,13 @@ function place(row: OperatorRow, centre: number, y: number, scale: number, horiz
   // jurisdiction flag's lower-right corner. Unknown countries get no flag.
   const flags: Flag[] = [];
   // Moored flags grow with the ship (12 × 9 px at the Brand book's 2.4).
-  const [width, height] = horizon ? [7, 5.25] : [5 * scale, 3.75 * scale];
+  const [width, height] = [5 * scale, 3.75 * scale];
   const flagX = centre - width / 2;
-  const flagY = horizon ? y + 4 : y + shape.flagTop * scale;
+  const flagY = y + shape.flagTop * scale;
   if (row.jurisdictionCountry !== null) {
     flags.push({ country: row.jurisdictionCountry, x: flagX, y: flagY, width, height });
     if (row.locationCountry !== null && row.locationCountry !== row.jurisdictionCountry) {
-      const [cornerWidth, cornerHeight] = horizon ? [4.3, 3.2] : [3.08 * scale, 2.33 * scale];
+      const [cornerWidth, cornerHeight] = [3.08 * scale, 2.33 * scale];
       flags.push({
         country: row.locationCountry,
         x: flagX + width * 0.725,
@@ -137,29 +133,23 @@ function place(row: OperatorRow, centre: number, y: number, scale: number, horiz
 }
 
 /**
- * Up to five operators served from inside the region are moored, largest
- * first, spread evenly and as big as the row allows; the largest one served
- * from outside rides small on the horizon — far away means foreign. Unknown
- * locations and everything else stay in the list only.
+ * The five largest operators are moored, largest first from the left, spread
+ * evenly and as big as the row allows. Where a ship sits says nothing: its
+ * flags tell jurisdiction and location. (The Brand book put foreign ships
+ * small on the horizon; that hid the biggest operator of most pages.)
  */
 export function harbourLayout(operators: readonly OperatorRow[]): HarbourLayout {
-  const ships: ShipPlacement[] = [];
-
-  const outside = operators.find((row) => row.location === 'out');
-  if (outside !== undefined) ships.push(place(outside, HORIZON_CENTRE, HORIZON_Y, HORIZON_SCALE, true));
-
-  const moored = operators.filter((row) => row.location === 'in').slice(0, MAX_MOORED);
+  const moored = operators.slice(0, MAX_MOORED);
   const scale = harbourScale(moored.length);
   const slot = (HARBOUR_RIGHT - HARBOUR_LEFT) / Math.max(moored.length, 1);
-  moored.forEach((row, index) => {
+  const ships = moored.map((row, index) => {
     const centre = HARBOUR_LEFT + slot * (index + 0.5);
     // Keep the waterline where it is; a bigger ship grows upwards.
     const waterline = HARBOUR_WATERLINE + (WATERLINE_SHIFT[index] ?? 0);
-    ships.push(place(row, centre, waterline - WATERLINE * scale, scale, false));
+    return place(row, centre, waterline - WATERLINE * scale, scale);
   });
 
-  // Back to front: a ship higher on screen is further away. The horizon ship
-  // is the furthest of all.
+  // Back to front: a ship higher on screen is further away.
   ships.sort((a, b) => a.y - b.y);
   return { ships };
 }

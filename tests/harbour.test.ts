@@ -19,27 +19,18 @@ function row(asn: number, partial: Partial<OperatorRow>): OperatorRow {
   };
 }
 
-test('up to five ships moored, from operators served from inside', () => {
-  const operators = [1, 2, 3, 4, 5, 6, 7].map((asn) => row(asn, {}));
+test('the five largest operators are moored, wherever they are served from', () => {
+  const operators = [1, 2, 3, 4, 5, 6, 7].map((asn) =>
+    row(asn, asn % 2 === 0 ? { location: 'out', locationCountry: 'US' } : { location: 'unknown', locationCountry: null }),
+  );
   const { ships } = harbourLayout(operators);
-  assert.equal(ships.length, 5);
-  assert.ok(ships.every((ship) => ship.scale === 2.4)); // Brand book scale for five
   assert.deepEqual(ships.map((ship) => ship.asn).sort(), [1, 2, 3, 4, 5]);
+  assert.ok(ships.every((ship) => ship.scale === 2.4)); // Brand book scale for five
 });
 
-test('the largest operator served from outside rides on the horizon', () => {
-  const { ships } = harbourLayout([
-    row(1, { location: 'out', locationCountry: 'US' }),
-    row(2, { location: 'out', locationCountry: 'US' }),
-    row(3, {}),
-  ]);
-  const horizon = ships.filter((ship) => ship.scale === 0.9);
-  assert.deepEqual(horizon.map((ship) => ship.asn), [1]);
-  assert.equal(ships.length, 2);
-});
-
-test('unknown location is never drawn', () => {
-  assert.equal(harbourLayout([row(1, { location: 'unknown', locationCountry: null })]).ships.length, 0);
+test('unknown location: jurisdiction flag only', () => {
+  const [ship] = harbourLayout([row(13335, { location: 'unknown', locationCountry: null })]).ships;
+  assert.deepEqual(ship?.flags.map((flag) => flag.country), ['US']);
 });
 
 test('ship type follows the operator class', () => {
@@ -86,11 +77,6 @@ test('fewer ships are bigger, never overlapping, flags inside the scene', () => 
       assert.ok(ship.flags.every((flag) => flag.y >= 0), `flag off the top with ${count} ships`);
     }
   }
-});
-
-test('the horizon ship stays small whatever the harbour does', () => {
-  const { ships } = harbourLayout([row(1, { location: 'out', locationCountry: 'US' }), row(2, {})]);
-  assert.deepEqual(ships.map((ship) => ship.scale).sort(), [0.9, 4]);
 });
 
 test('flags: jurisdiction always, location only when it differs', () => {

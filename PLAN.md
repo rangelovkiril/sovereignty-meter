@@ -222,15 +222,14 @@ headline showed 100% EU from A1 alone.)
     coaster = hosting, tug = local ISP; `other` uses a generic hull.
   - flag above = jurisdiction; small corner flag = location, only when it
     differs.
-  - in the harbour = served from inside the region (location `in`): up to **5** operators,
-    largest first, same scale, staggered waterlines. Five use the
-    Brand book's 2.4 px/unit; fewer get bigger (up to 4) and are spread evenly,
-    waterline fixed so they grow upwards. The horizon ship stays small: far = foreign.
-  - on the horizon = the **single largest** operator served from outside,
-    small, before the rock.
+  - the **five largest** operators are moored, largest first from the left,
+    wherever they are served from: the flags say jurisdiction and location, so
+    position carries no meaning. (Deviation from the Brand book, which put the
+    largest foreign operator small on the horizon — that hid the biggest
+    operator of most pages, and unknown locations left Cloudflare sites empty.)
+    Five use the Brand book's 2.4 px/unit; fewer get bigger (up to 4), spread
+    evenly, waterline fixed so they grow upwards.
   - everything else is list-only; unresolved requests are never drawn.
-  - unknown location (often anycast CDNs, e.g. Cloudflare) is not drawn either,
-    so such sites can show an empty harbour; the list still has them.
   - an operator always gets the same vessel: colour variation derived
     deterministically from the ASN.
   - night: lamp lit with a beam, ships at 60%; fog: grey ships, no flags, two
