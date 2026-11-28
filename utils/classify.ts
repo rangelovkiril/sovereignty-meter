@@ -3,7 +3,7 @@
 
 export type Region = 'eu27' | 'eea' | 'eea-ch';
 
-/** Until settings exist (step 14). */
+/** Until the user picks another (settings). */
 export const DEFAULT_REGION: Region = 'eu27';
 
 export type Verdict = 'in' | 'out' | 'unknown' | 'local';

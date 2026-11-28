@@ -76,10 +76,31 @@
         <button id="state-action" class="pill-button" type="button" hidden></button>
       </section>
 
+      <!-- Opened with the gear; covers the report and states while open. -->
+      <section id="settings-view" class="settings" hidden>
+        <h1 class="state-title">Region</h1>
+        <p class="state-text">Which countries count as inside.</p>
+        <fieldset class="regions">
+          <legend class="visually-hidden">Region</legend>
+          <label class="region">
+            <input type="radio" name="region" value="eu27" />
+            <span>EU-27 <small>the member states</small></span>
+          </label>
+          <label class="region">
+            <input type="radio" name="region" value="eea" />
+            <span>EU + EEA <small>adds Iceland, Liechtenstein, Norway</small></span>
+          </label>
+          <label class="region">
+            <input type="radio" name="region" value="eea-ch" />
+            <span>EU + EEA + Switzerland</span>
+          </label>
+        </fieldset>
+        <button id="clear-cache" class="text-button" type="button">Clear cached lookups</button>
+      </section>
+
       <footer class="footer">
         <span id="footer-info"></span>
-        <!-- Settings come in step 14. -->
-        <button id="settings" class="icon-button" type="button" aria-label="Settings">
+        <button id="settings" class="icon-button" type="button" aria-label="Settings" aria-expanded="false">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg>
         </button>
       </footer>

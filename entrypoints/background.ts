@@ -3,6 +3,7 @@ import { defineBackground } from 'wxt/utils/define-background';
 
 import { acceptPort } from '../utils/popup-port.ts';
 import { onResolved, resolve } from '../utils/resolver.ts';
+import { watchSettings } from '../utils/settings-store.ts';
 import { forgetTab, scheduleRefresh } from '../utils/tab-refresh.ts';
 import { addCompleted, addError, removeTab, startPage, trackedTabIds } from '../utils/tab-store.ts';
 
@@ -50,6 +51,11 @@ export default defineBackground(() => {
 
   // New RIPEstat answers can change any tab's numbers.
   onResolved(() => {
+    for (const tabId of trackedTabIds()) scheduleRefresh(tabId);
+  });
+
+  // Another region changes every tab's numbers.
+  watchSettings(() => {
     for (const tabId of trackedTabIds()) scheduleRefresh(tabId);
   });
 

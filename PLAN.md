@@ -198,6 +198,10 @@ asnCache: Record<string /* ASN */, {
 
 // storage.sync — settings
 settings: { version: 1; region: 'eu27' | 'eea' | 'eea-ch' }
+// Invalid or missing → EU-27. The popup writes it directly; the background
+// sees storage.onChanged and refreshes every tab (badge + open popup), so no
+// message type is needed. The settings view also has "Clear cached lookups"
+// (cache:clear).
 ```
 
 TTL: prefix/geo/ASN 7 days, errors ~10 min. Prefix and geo caches capped
@@ -283,7 +287,7 @@ sovereignty-meter/
 ├─ wxt.config.ts  tsconfig.json  package.json  package-lock.json  .node-version
 ├─ entrypoints/
 │  ├─ background.ts
-│  └─ popup/  index.html  main.ts  render.ts  scene.ts  style.css  fonts.css
+│  └─ popup/  index.html  main.ts  render.ts  scene.ts  settings.ts  style.css  fonts.css
 ├─ utils/
 │  ├─ ip.ts          # parse, normalise, isPrivate, cidrContains
 │  ├─ ripestat.ts    # client, guards, queue
@@ -301,6 +305,8 @@ sovereignty-meter/
 │  ├─ guards.ts      # shared type guards
 │  ├─ format.ts      # popup text: percentages, labels, flag paths (pure)
 │  ├─ harbour.ts     # scene layout: which ships, where, paint, flags (pure)
+│  ├─ settings.ts    # Settings type + validation (pure)
+│  ├─ settings-store.ts  # storage.sync read/write, onChanged watcher
 │  ├─ messages.ts
 │  └─ storage.ts
 ├─ tests/            # node:test, pure utils only
@@ -388,7 +394,8 @@ and a short note of what Kiril should be able to explain.
 - [x] Step 11 — popup structure
 - [x] Step 12 — popup states
 - [x] Step 13 — harbour scene
-- [ ] Step 14 — settings
+- [x] Step 14 — settings
+- [ ] Step 15 — hardening
 
 ## 10. Findings
 

@@ -5,6 +5,7 @@ import { browser, type Browser } from 'wxt/browser';
 
 import { isBackgroundMessage, PORT_NAME, type PopupMessage } from '../../utils/messages.ts';
 import { markActionBusy, renderReport, renderUnsupported } from './render.ts';
+import { setupSettings } from './settings.ts';
 
 const RECONNECT_DELAY_MS = 500;
 
@@ -62,6 +63,7 @@ function listenForActions(tabId: number): void {
 }
 
 async function start(): Promise<void> {
+  setupSettings(send); // available on every page, browser pages included
   // The tab's id needs no `tabs` permission; its url only shows on pages our
   // host permission covers.
   const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
