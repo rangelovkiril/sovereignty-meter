@@ -107,9 +107,16 @@ body {
   .scene .ship { filter: brightness(0.6) saturate(0.75); }
 }
 
-/* Fog: grey ships, no flags, mist bands. */
-.scene .mist-bands { display: none; }
+/* Fog: grey ships, no flags, mist bands. The mock-up is day only; at night
+   the bands take muted night tones and thin out, or they read as solid bars. */
+.scene .mist-bands { display: none; opacity: 0.55; }
 .scene.fog .mist-bands { display: inline; }
+
+@media (prefers-color-scheme: dark) {
+  .scene .mist { fill: #9db0b3; }
+  .scene .mist-bright { fill: #c9d6d4; }
+  .scene .mist-bands { opacity: 0.22; }
+}
 .scene.fog #flags { display: none; }
 .scene.fog .ship { filter: grayscale(1) opacity(0.5); }
 
