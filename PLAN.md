@@ -223,7 +223,9 @@ headline showed 100% EU from A1 alone.)
   - flag above = jurisdiction; small corner flag = location, only when it
     differs.
   - in the harbour = served from inside the region (location `in`): up to **5** operators,
-    largest first, same scale (2.4 px/unit), staggered waterlines.
+    largest first, same scale, staggered waterlines. Five use the
+    Brand book's 2.4 px/unit; fewer get bigger (up to 4) and are spread evenly,
+    waterline fixed so they grow upwards. The horizon ship stays small: far = foreign.
   - on the horizon = the **single largest** operator served from outside,
     small, before the rock.
   - everything else is list-only; unresolved requests are never drawn.

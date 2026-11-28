@@ -29,10 +29,13 @@ const SHAPE: Readonly<Record<ShipKind, { left: number; right: number; flagTop: n
 const SHIP_CENTRE = 18; // units: every ship is centred in its 36-unit box
 const WATERLINE = 19.75; // units
 
-const HARBOUR_SCALE = 2.4; // px per unit, the same for every moored ship
-const HARBOUR_SLOTS = [29.6, 89, 153.2, 210.2, 267.2]; // ship centres in px (mock-up), largest first
-const HARBOUR_BASE_Y = 74;
+const MAX_MOORED = 5;
+const HARBOUR_LEFT = 8; // px: the moored row spans from here …
+const HARBOUR_RIGHT = 296; // … to just before the rock
+const HARBOUR_WATERLINE = 121.4; // px, as in the mock-up (74 + 19.75 × 2.4)
 const WATERLINE_SHIFT = [-2.5, 2.5, -1, 3.5, -2]; // px, so the row breathes
+const WIDEST_HULL = 22; // units (the LNG carrier)
+const MAX_SCALE = 4;
 
 const HORIZON_SCALE = 0.9;
 const HORIZON_CENTRE = 310.1; // before the rock
@@ -84,6 +87,17 @@ export function paintFor(asn: number, operatorClass: OperatorClass): readonly [s
   return PAINT[asn % PAINT.length] ?? NEUTRAL_PAINT;
 }
 
+/**
+ * px per unit for `count` moored ships, the same for all of them. Five ships
+ * use the Brand book's 2.4; fewer get bigger, as long as the widest hull
+ * still leaves a gap in its slot, up to MAX_SCALE.
+ */
+export function harbourScale(count: number): number {
+  if (count >= MAX_MOORED) return 2.4;
+  const slot = (HARBOUR_RIGHT - HARBOUR_LEFT) / Math.max(count, 1);
+  return Math.min(MAX_SCALE, (slot - 6) / WIDEST_HULL);
+}
+
 function place(row: OperatorRow, centre: number, y: number, scale: number, horizon: boolean): ShipPlacement {
   const kind = KIND[row.operatorClass];
   const shape = SHAPE[kind];
@@ -101,13 +115,14 @@ function place(row: OperatorRow, centre: number, y: number, scale: number, horiz
   // Flags float above the ship, centred; the location flag sits on the
   // jurisdiction flag's lower-right corner. Unknown countries get no flag.
   const flags: Flag[] = [];
-  const [width, height] = horizon ? [7, 5.25] : [12, 9];
+  // Moored flags grow with the ship (12 × 9 px at the Brand book's 2.4).
+  const [width, height] = horizon ? [7, 5.25] : [5 * scale, 3.75 * scale];
   const flagX = centre - width / 2;
   const flagY = horizon ? y + 4 : y + shape.flagTop * scale;
   if (row.jurisdictionCountry !== null) {
     flags.push({ country: row.jurisdictionCountry, x: flagX, y: flagY, width, height });
     if (row.locationCountry !== null && row.locationCountry !== row.jurisdictionCountry) {
-      const [cornerWidth, cornerHeight] = horizon ? [4.3, 3.2] : [7.4, 5.6];
+      const [cornerWidth, cornerHeight] = horizon ? [4.3, 3.2] : [3.08 * scale, 2.33 * scale];
       flags.push({
         country: row.locationCountry,
         x: flagX + width * 0.725,
@@ -123,7 +138,8 @@ function place(row: OperatorRow, centre: number, y: number, scale: number, horiz
 
 /**
  * Up to five operators served from inside the region are moored, largest
- * first; the largest one served from outside rides on the horizon. Unknown
+ * first, spread evenly and as big as the row allows; the largest one served
+ * from outside rides small on the horizon — far away means foreign. Unknown
  * locations and everything else stay in the list only.
  */
 export function harbourLayout(operators: readonly OperatorRow[]): HarbourLayout {
@@ -132,11 +148,14 @@ export function harbourLayout(operators: readonly OperatorRow[]): HarbourLayout 
   const outside = operators.find((row) => row.location === 'out');
   if (outside !== undefined) ships.push(place(outside, HORIZON_CENTRE, HORIZON_Y, HORIZON_SCALE, true));
 
-  const moored = operators.filter((row) => row.location === 'in').slice(0, HARBOUR_SLOTS.length);
+  const moored = operators.filter((row) => row.location === 'in').slice(0, MAX_MOORED);
+  const scale = harbourScale(moored.length);
+  const slot = (HARBOUR_RIGHT - HARBOUR_LEFT) / Math.max(moored.length, 1);
   moored.forEach((row, index) => {
-    const centre = HARBOUR_SLOTS[index] ?? 0;
-    const y = HARBOUR_BASE_Y + (WATERLINE_SHIFT[index] ?? 0);
-    ships.push(place(row, centre, y, HARBOUR_SCALE, false));
+    const centre = HARBOUR_LEFT + slot * (index + 0.5);
+    // Keep the waterline where it is; a bigger ship grows upwards.
+    const waterline = HARBOUR_WATERLINE + (WATERLINE_SHIFT[index] ?? 0);
+    ships.push(place(row, centre, waterline - WATERLINE * scale, scale, false));
   });
 
   // Back to front: a ship higher on screen is further away. The horizon ship
