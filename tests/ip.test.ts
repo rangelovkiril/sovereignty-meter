@@ -34,13 +34,11 @@ test('addresses parse with the right kind', () => {
 
 test('IPv4 normalises to itself', () => {
   assert.equal(normalizeIp('192.0.2.1'), '192.0.2.1');
-  assert.equal(normalizeIp(' 192.0.2.1 '), '192.0.2.1');
 });
 
 test('IPv6 normalises to RFC 5952', () => {
   assert.equal(normalizeIp('2001:DB8::1'), '2001:db8::1');
   assert.equal(normalizeIp('2001:0db8:0000:0000:0000:0000:0000:0001'), '2001:db8::1');
-  assert.equal(normalizeIp('[2606:4700:4700::1111]'), '2606:4700:4700::1111');
   assert.equal(normalizeIp('::'), '::');
   assert.equal(normalizeIp('::1'), '::1');
   assert.equal(normalizeIp('fe80::'), 'fe80::');
@@ -55,7 +53,6 @@ test('IPv4-mapped IPv6 becomes plain IPv4', () => {
   assert.equal(ip('::ffff:1.1.1.1').kind(), 'ipv4');
   assert.equal(normalizeIp('::FFFF:1.1.1.1'), '1.1.1.1');
   assert.equal(normalizeIp('::ffff:101:101'), '1.1.1.1');
-  assert.equal(normalizeIp('[::ffff:1.1.1.1]'), '1.1.1.1');
 });
 
 test('garbage is rejected', () => {
@@ -130,13 +127,13 @@ test('isPrivate covers local ranges and their edges', () => {
 });
 
 test('coveringPrefixes lists every containing prefix, longest first', () => {
-  const v4 = coveringPrefixes(ip('1.2.3.4'));
+  const v4 = coveringPrefixes(ip('1.2.3.4')).map(formatCidr);
   assert.equal(v4.length, 33);
   assert.deepEqual(v4.slice(0, 4), ['1.2.3.4/32', '1.2.3.4/31', '1.2.3.4/30', '1.2.3.0/29']);
   assert.ok(v4.includes('1.2.3.0/24'));
   assert.equal(v4.at(-1), '0.0.0.0/0');
 
-  const v6 = coveringPrefixes(ip('2606:4700:4700::1111'));
+  const v6 = coveringPrefixes(ip('2606:4700:4700::1111')).map(formatCidr);
   assert.equal(v6.length, 129);
   assert.equal(v6[0], '2606:4700:4700::1111/128');
   assert.ok(v6.includes('2606:4700:4700::/48'));
@@ -144,7 +141,7 @@ test('coveringPrefixes lists every containing prefix, longest first', () => {
 });
 
 test('hostPrefix is the single-address prefix', () => {
-  assert.equal(hostPrefix(ip('1.2.3.4')), '1.2.3.4/32');
-  assert.equal(hostPrefix(ip('::ffff:1.2.3.4')), '1.2.3.4/32');
-  assert.equal(hostPrefix(ip('2001:DB8::1')), '2001:db8::1/128');
+  assert.equal(formatCidr(hostPrefix(ip('1.2.3.4'))), '1.2.3.4/32');
+  assert.equal(formatCidr(hostPrefix(ip('::ffff:1.2.3.4'))), '1.2.3.4/32');
+  assert.equal(formatCidr(hostPrefix(ip('2001:DB8::1'))), '2001:db8::1/128');
 });

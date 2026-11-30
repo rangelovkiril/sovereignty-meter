@@ -18,7 +18,7 @@ import {
 } from './cache.ts';
 import { CACHE } from './config.ts';
 import { shareInFlight } from './in-flight.ts';
-import { hostPrefix, isPrivate, parseIp, type Ip } from './ip.ts';
+import { formatCidr, formatIp, hostPrefix, isPrivate, type Ip } from './ip.ts';
 import { fetchGeo, fetchHolder, fetchNetworkInfo, fetchRegistrationCountry, RipestatError } from './ripestat.ts';
 
 const STORAGE_KEYS = { prefix: 'prefixCache', geo: 'geoCache', asn: 'asnCache' } as const;
@@ -63,13 +63,13 @@ export const onResolved = (listener: () => void) => listeners.add(listener);
 const notify = () => listeners.forEach((listener) => listener());
 
 /** Async only to load the caches, so callers do all their waiting first. */
-export async function ipInfoLookup(): Promise<(ip: string) => IpInfo> {
+export async function ipInfoLookup(): Promise<(ip: Ip) => IpInfo> {
   const caches = await loadCaches();
   const now = Date.now();
   return (ip) => cachedIpInfo(caches, ip, now);
 }
 
-export async function retryFailed(ips: Iterable<string>): Promise<void> {
+export async function retryFailed(ips: Iterable<Ip>): Promise<void> {
   const caches = await loadCaches();
   Object.assign(caches, {
     prefix: withoutErrors(caches.prefix),
@@ -86,17 +86,16 @@ export async function clearCaches(): Promise<void> {
 }
 
 /** Cheap when the caches can already answer; otherwise asks RIPEstat. */
-export const resolve = (ip: string) => shareInFlight(inFlight, ip, () => resolveIp(ip));
+export const resolve = (ip: Ip) => shareInFlight(inFlight, formatIp(ip), () => resolveIp(ip));
 
-async function resolveIp(ip: string): Promise<void> {
-  const parsed = parseIp(ip);
-  if (parsed === null || isPrivate(parsed)) return;
+async function resolveIp(ip: Ip): Promise<void> {
+  if (isPrivate(ip)) return;
 
   const caches = await loadCaches();
-  const prefix = await resolvePrefix(caches, ip, parsed);
+  const prefix = await resolvePrefix(caches, ip);
   const others: boolean[] =
     prefix.originAsns.length > 0
-      ? await Promise.all([resolveGeo(caches, ip, parsed), ...prefix.originAsns.map((asn) => resolveAsn(caches, asn))])
+      ? await Promise.all([resolveGeo(caches, ip), ...prefix.originAsns.map((asn) => resolveAsn(caches, asn))])
       : [];
 
   if (prefix.fetched || others.includes(true)) {
@@ -105,32 +104,32 @@ async function resolveIp(ip: string): Promise<void> {
   }
 }
 
-async function resolvePrefix(caches: Caches, ip: string, parsed: Ip): Promise<{ originAsns: number[]; fetched: boolean }> {
-  const cached = lookupPrefix(caches.prefix, parsed, Date.now());
+async function resolvePrefix(caches: Caches, ip: Ip): Promise<{ originAsns: number[]; fetched: boolean }> {
+  const cached = lookupPrefix(caches.prefix, ip, Date.now());
   if (cached.kind === 'hit') return { originAsns: cached.entry.originAsns, fetched: false };
   if (cached.kind === 'failed') return { originAsns: [], fetched: false };
 
   try {
     const info = await fetchNetworkInfo(ip);
-    caches.prefix[info.prefix ?? hostPrefix(parsed)] = { status: 'ok', fetchedAt: Date.now(), originAsns: info.originAsns };
+    caches.prefix[info.prefix ?? formatCidr(hostPrefix(ip))] = { status: 'ok', fetchedAt: Date.now(), originAsns: info.originAsns };
     return { originAsns: info.originAsns, fetched: true };
   } catch (error) {
     report(error);
     // No prefix known: the failure is recorded for this address only.
-    caches.prefix[hostPrefix(parsed)] = { status: 'error', fetchedAt: Date.now(), originAsns: [] };
+    caches.prefix[formatCidr(hostPrefix(ip))] = { status: 'error', fetchedAt: Date.now(), originAsns: [] };
     return { originAsns: [], fetched: true };
   }
 }
 
 /** true if it fetched. */
-async function resolveGeo(caches: Caches, ip: string, parsed: Ip): Promise<boolean> {
-  if (lookupPrefix(caches.geo, parsed, Date.now()).kind !== 'miss') return false;
+async function resolveGeo(caches: Caches, ip: Ip): Promise<boolean> {
+  if (lookupPrefix(caches.geo, ip, Date.now()).kind !== 'miss') return false;
   try {
     const geo = await fetchGeo(ip);
     caches.geo[geo.prefix] = { status: 'ok', fetchedAt: Date.now(), country: geo.country };
   } catch (error) {
     report(error);
-    caches.geo[hostPrefix(parsed)] = { status: 'error', fetchedAt: Date.now(), country: null };
+    caches.geo[formatCidr(hostPrefix(ip))] = { status: 'error', fetchedAt: Date.now(), country: null };
   }
   return true;
 }

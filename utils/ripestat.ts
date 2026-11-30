@@ -4,7 +4,7 @@
 import { RIPESTAT } from './config.ts';
 import { isRecord } from './guards.ts';
 import { shareInFlight } from './in-flight.ts';
-import { cidrContains, formatCidr, hostPrefix, parseCidr, parseIp } from './ip.ts';
+import { cidrContains, formatCidr, formatIp, hostPrefix, parseCidr, type Ip } from './ip.ts';
 
 const BASE_URL = 'https://stat.ripe.net/data';
 const SOURCEAPP = 'sovereignty-meter';
@@ -29,11 +29,11 @@ export class RipestatError extends Error {
   }
 }
 
-export const fetchNetworkInfo = async (ip: string) => parseNetworkInfo(await getData('network-info', ip));
+export const fetchNetworkInfo = async (ip: Ip) => parseNetworkInfo(await getData('network-info', formatIp(ip)));
 export const fetchHolder = async (asn: number) => parseHolder(await getData('as-overview', `AS${asn}`));
 export const fetchRegistrationCountry = async (asn: number) =>
   parseRegistrationCountry(await getData('rir-stats-country', `AS${asn}`));
-export const fetchGeo = async (ip: string) => parseGeo(await getData('maxmind-geo-lite', ip), ip);
+export const fetchGeo = async (ip: Ip) => parseGeo(await getData('maxmind-geo-lite', formatIp(ip)), ip);
 
 /**
  * Runs at most `max` tasks at once, the rest in FIFO order. A finishing task
@@ -158,10 +158,8 @@ function parseLocation(value: unknown): Location {
   return { country, prefixes: resources, covered };
 }
 
-export function parseGeo(data: Record<string, unknown>, ip: string): Geo {
-  const parsedIp = parseIp(ip);
-  if (parsedIp === null) throw new RipestatError('invalid', `not an IP: ${ip}`);
-  const ownPrefix = hostPrefix(parsedIp); // no data: remember it for this address
+export function parseGeo(data: Record<string, unknown>, ip: Ip): Geo {
+  const ownPrefix = formatCidr(hostPrefix(ip)); // no data: remember it for this address
 
   const { located_resources: located } = data;
   if (!Array.isArray(located)) throw invalid('maxmind-geo-lite');
@@ -174,7 +172,7 @@ export function parseGeo(data: Record<string, unknown>, ip: string): Geo {
 
   const containing = best.prefixes
     .map((candidate) => (typeof candidate === 'string' ? parseCidr(candidate) : null))
-    .find((cidr) => cidr !== null && cidrContains(cidr, parsedIp));
+    .find((cidr) => cidr !== null && cidrContains(cidr, ip));
   return {
     country: best.country === '?' || best.country === '' ? null : best.country,
     prefix: containing ? formatCidr(containing) : ownPrefix,

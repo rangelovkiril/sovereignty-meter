@@ -1,71 +1,58 @@
-// A thin layer over ipaddr.js; nothing else imports the library.
-
 import ipaddr from 'ipaddr.js';
 
 export type Ip = ipaddr.IPv4 | ipaddr.IPv6;
 
 export interface Cidr {
-  network: Ip; // host bits cleared
+  network: Ip;
   prefixLength: number;
 }
 
-const LOCAL_RANGES: ReadonlySet<string> = new Set([
-  'private', // RFC 1918
-  'loopback',
-  'linkLocal',
-  'carrierGradeNat',
-  'uniqueLocal', // fc00::/7
-]);
+const LOCAL_RANGES: ReadonlySet<string> = new Set(['private', 'loopback', 'linkLocal', 'carrierGradeNat', 'uniqueLocal']);
 
 const bitsOf = (ip: Ip) => (ip.kind() === 'ipv4' ? 32 : 128);
 
-/** Strips [brackets]; IPv4-mapped IPv6 becomes plain IPv4 (same server). */
-export function parseIp(input: string): Ip | null {
-  const text = input.trim().replace(/^\[(.*)\]$/, '$1');
-  const valid = text.includes(':')
-    ? ipaddr.IPv6.isValid(text) && !text.includes('%') // no zone ids
-    : ipaddr.IPv4.isValidFourPartDecimal(text); // isValid would accept "0x7f.1"
-  return valid ? ipaddr.process(text) : null;
+export function parseIp(text: string): Ip | null {
+  if (!ipaddr.IPv4.isValidFourPartDecimal(text) && !ipaddr.IPv6.isValid(text)) return null;
+  const ip = ipaddr.process(text); // IPv4-mapped IPv6 becomes IPv4: the same server
+  return ip instanceof ipaddr.IPv6 && ip.zoneId ? null : ip;
 }
 
-/** Host bits are cleared: 1.2.3.4/24 → 1.2.3.0/24. */
-export function parseCidr(input: string): Cidr | null {
-  const text = input.trim();
-  if (text.includes(':')) {
-    if (!ipaddr.IPv6.isValidCIDR(text) || text.includes('%')) return null;
-    return { network: ipaddr.IPv6.networkAddressFromCIDR(text), prefixLength: ipaddr.IPv6.parseCIDR(text)[1] };
-  }
-  if (!ipaddr.IPv4.isValidCIDRFourPartDecimal(text)) return null;
-  return { network: ipaddr.IPv4.networkAddressFromCIDR(text), prefixLength: ipaddr.IPv4.parseCIDR(text)[1] };
+/** The prefix of the given length that contains `ip`, host bits cleared. */
+export function networkOf(ip: Ip, prefixLength: number): Cidr {
+  const bytes = ip.toByteArray().map((byte, index) => {
+    const kept = Math.min(8, Math.max(0, prefixLength - index * 8));
+    return byte & (0xff00 >> kept);
+  });
+  return { network: ipaddr.fromByteArray(bytes), prefixLength };
 }
 
-/** Canonical form (RFC 5952 for IPv6), used as cache key. */
+export function parseCidr(text: string): Cidr | null {
+  if (!ipaddr.isValidCIDR(text)) return null;
+  const [ip, prefixLength] = ipaddr.parseCIDR(text);
+  return networkOf(ip, prefixLength);
+}
+
 export function formatIp(ip: Ip): string {
-  // instanceof, not kind(): TypeScript narrows only on instanceof.
   return ip instanceof ipaddr.IPv6 ? ip.toRFC5952String() : ip.toString();
 }
 
-export const formatCidr = (cidr: Cidr) => `${formatIp(cidr.network)}/${cidr.prefixLength}`;
+export const formatCidr = ({ network, prefixLength }: Cidr) => `${formatIp(network)}/${prefixLength}`;
 
-export function normalizeIp(input: string): string | null {
-  const ip = parseIp(input);
-  return ip === null ? null : formatIp(ip);
+export function normalizeIp(text: string): string | null {
+  const ip = parseIp(text);
+  return ip && formatIp(ip);
 }
 
-/** Every prefix containing `ip`, longest first: /32 … /0 (IPv6 /128 … /0). */
-export function coveringPrefixes(ip: Ip): string[] {
+/** Longest first: /32 … /0, or /128 … /0. */
+export function coveringPrefixes(ip: Ip): Cidr[] {
   const bits = bitsOf(ip);
-  const address = formatIp(ip);
-  return Array.from({ length: bits + 1 }, (_, i) => parseCidr(`${address}/${bits - i}`))
-    .filter((cidr) => cidr !== null)
-    .map(formatCidr);
+  return Array.from({ length: bits + 1 }, (_, index) => networkOf(ip, bits - index));
 }
 
-export const hostPrefix = (ip: Ip) => `${formatIp(ip)}/${bitsOf(ip)}`;
+export const hostPrefix = (ip: Ip) => networkOf(ip, bitsOf(ip));
 
-export function cidrContains(cidr: Cidr, ip: Ip): boolean {
-  // match() throws across IP versions.
-  return ip.kind() === cidr.network.kind() && ip.match(cidr.network, cidr.prefixLength);
+export function cidrContains({ network, prefixLength }: Cidr, ip: Ip): boolean {
+  return ip.kind() === network.kind() && ip.match(network, prefixLength); // match() throws across versions
 }
 
 export const isPrivate = (ip: Ip) => LOCAL_RANGES.has(ip.range());

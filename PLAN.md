@@ -103,7 +103,7 @@ events for a tab without state are ignored ("no data, reload").
 removed tab's state — the added tab shows a different page, so moving it would
 show wrong data (verify in step 15). Requests with `tabId === -1` are ignored.
 
-**Resolver.** Normalise IP (IPv4-mapped IPv6, brackets, case). Private ranges
+**Resolver.** Parse the IP once (IPv4-mapped IPv6 → IPv4, any hex case; no brackets or zone ids — browsers send neither) and pass the parsed object along; strings only as cache keys and in URLs. Private ranges
 (RFC1918, `127/8`, `::1`, `fc00::/7`, `169.254/16`, `100.64/10`) → `local`, no
 lookup. Otherwise longest-prefix match against the cached prefixes: generate
 every prefix containing the IP, longest first (/32…/0, /128…/0), and look
@@ -332,7 +332,7 @@ Workshop).
 | Page loaded before install/reload | "No data — reload" |
 | `fromCache`, service worker, missing `ip` | Inherit the host's known IP in the tab; otherwise no-IP, shown separately |
 | Private / CGNAT addresses | `local`, no lookup |
-| IPv4-mapped IPv6, brackets, case | Normalise before cache keys and comparisons |
+| IPv4-mapped IPv6, case | Parsed once; canonical text only for keys |
 | Proxy / VPN | Firefox `proxyInfo`; Chrome heuristic (>80% of distinct hosts on one IP) → warning (nice-to-have) |
 | Anycast / CDN | Jurisdiction is primary; location labelled as nearest PoP |
 | Multi-origin prefix | Show all ASNs; split jurisdictions → `unknown` |

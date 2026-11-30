@@ -12,6 +12,13 @@ import {
   RipestatError,
   unwrap,
 } from '../utils/ripestat.ts';
+import { parseIp, type Ip } from '../utils/ip.ts';
+
+function ip(text: string): Ip {
+  const parsed = parseIp(text);
+  assert.ok(parsed);
+  return parsed;
+}
 
 // Response bodies below are trimmed copies of real RIPEstat answers.
 
@@ -71,7 +78,7 @@ test('maxmind-geo-lite: country and the sub-prefix containing the IP', () => {
       },
     ],
   };
-  assert.deepEqual(parseGeo(data, '104.22.2.1'), { country: 'US', prefix: '104.22.2.0/23' });
+  assert.deepEqual(parseGeo(data, ip('104.22.2.1')), { country: 'US', prefix: '104.22.2.0/23' });
 });
 
 test('maxmind-geo-lite: "?" is unknown, prefix still kept', () => {
@@ -80,12 +87,12 @@ test('maxmind-geo-lite: "?" is unknown, prefix still kept', () => {
       { resource: '1.1.1.1/32', locations: [{ country: '?', resources: ['1.1.1.0/24'], covered_percentage: 100 }] },
     ],
   };
-  assert.deepEqual(parseGeo(data, '1.1.1.1'), { country: null, prefix: '1.1.1.0/24' });
+  assert.deepEqual(parseGeo(data, ip('1.1.1.1')), { country: null, prefix: '1.1.1.0/24' });
 });
 
 test('maxmind-geo-lite: no data falls back to the address itself', () => {
-  assert.deepEqual(parseGeo({ located_resources: [] }, '240.0.0.1'), { country: null, prefix: '240.0.0.1/32' });
-  assert.deepEqual(parseGeo({ located_resources: [] }, '2001:db8::1'), {
+  assert.deepEqual(parseGeo({ located_resources: [] }, ip('240.0.0.1')), { country: null, prefix: '240.0.0.1/32' });
+  assert.deepEqual(parseGeo({ located_resources: [] }, ip('2001:db8::1')), {
     country: null,
     prefix: '2001:db8::1/128',
   });
@@ -95,7 +102,7 @@ test('maxmind-geo-lite: a sub-prefix not containing the IP is ignored', () => {
   const data = {
     located_resources: [{ locations: [{ country: 'DE', resources: ['9.9.9.0/24'], covered_percentage: 100 }] }],
   };
-  assert.deepEqual(parseGeo(data, '1.2.3.4'), { country: 'DE', prefix: '1.2.3.4/32' });
+  assert.deepEqual(parseGeo(data, ip('1.2.3.4')), { country: 'DE', prefix: '1.2.3.4/32' });
 });
 
 test('limiter never runs more than max tasks, in FIFO order', async () => {
@@ -136,7 +143,7 @@ const ok = (data: unknown) => new Response(JSON.stringify({ status: 'ok', data }
 
 test('every request carries sourceapp and only the resource', async (t) => {
   const calls = fakeFetch(t, () => ok({ asns: ['13335'], prefix: '1.1.1.0/24' }));
-  await fetchNetworkInfo('1.1.1.1');
+  await fetchNetworkInfo(ip('1.1.1.1'));
   const [url] = calls;
   assert.ok(url);
   assert.equal(url.origin + url.pathname, 'https://stat.ripe.net/data/network-info/data.json');

@@ -2,6 +2,7 @@
 // Computed on demand, never stored; plain JSON, it travels in messages.
 
 import { classify, classifyCountry, type Classification, type Region, type Verdict } from './classify.ts';
+import { parseIp } from './ip.ts';
 import { holderName, operatorClass, type OperatorClass } from './operators.ts';
 import type { TabState } from './tab-state.ts';
 
@@ -159,6 +160,6 @@ export function aggregate(state: TabState, ipInfo: ReadonlyMap<string, IpInfo>, 
     noIpRequests: noIp,
     inheritedRequests: inherited,
     errorCount: state.errorCount,
-    ipv6Share: withIp > 0 ? requestsWhere(({ ip }) => ip.includes(':')) / withIp : null,
+    ipv6Share: withIp > 0 ? requestsWhere(({ ip }) => parseIp(ip)?.kind() === 'ipv6') / withIp : null,
   };
 }

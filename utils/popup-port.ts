@@ -7,7 +7,7 @@ import { logError } from './log.ts';
 import { isPopupMessage, PORT_NAME, unsupportedReason, type BackgroundMessage, type PopupMessage } from './messages.ts';
 import { getReport } from './report.ts';
 import { clearCaches, resolve, retryFailed } from './resolver.ts';
-import { ipsOf } from './tab-state.ts';
+import { serverIps } from './tab-state.ts';
 import { getTabState, trackedTabIds } from './tab-store.ts';
 
 type Port = Browser.runtime.Port;
@@ -42,7 +42,7 @@ async function handle(message: PopupMessage, tabId: number | null, port: Port): 
     case 'lookup:retry': {
       if (tabId === null) return;
       const state = await getTabState(tabId);
-      if (state !== null) await retryFailed(ipsOf(state));
+      if (state !== null) await retryFailed(serverIps(state));
       // Always answer: the popup waits for it, even if nothing was fetched.
       post(port, await messageFor(tabId, await getReport(tabId)));
       return;
@@ -56,8 +56,7 @@ async function handle(message: PopupMessage, tabId: number | null, port: Port): 
 
 async function resolveTrackedTabs(): Promise<void> {
   const states = await Promise.all(trackedTabIds().map(getTabState));
-  const ips = states.reduce((all, state) => (state === null ? all : all.union(ipsOf(state))), new Set<string>());
-  await Promise.all(Array.from(ips, resolve));
+  await Promise.all(states.flatMap((state) => (state === null ? [] : serverIps(state))).map(resolve));
 }
 
 function unwatch(tabId: number, port: Port): void {

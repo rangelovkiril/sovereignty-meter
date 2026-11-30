@@ -5,6 +5,7 @@ import { browser } from 'wxt/browser';
 
 import { TAB_STATE_SAVE_DELAY_MS } from './config.ts';
 import { shareInFlight } from './in-flight.ts';
+import type { Ip } from './ip.ts';
 import { fromStored, newTabState, recordCompleted, recordError, toStored, type TabState } from './tab-state.ts';
 
 const tabs = new Map<number, TabState | null>(); // null: storage has nothing (checked)
@@ -33,7 +34,7 @@ export function startPage(tabId: number, pageUrl: string): void {
 }
 
 /** The normalised server IP that was counted, or null. */
-export async function addCompleted(tabId: number, url: string, ip: unknown): Promise<string | null> {
+export async function addCompleted(tabId: number, url: string, ip: unknown): Promise<Ip | null> {
   const state = await getTabState(tabId);
   if (state === null) return null; // loaded before we were running
   markDirty(tabId);

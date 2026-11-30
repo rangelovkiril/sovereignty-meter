@@ -1,7 +1,7 @@
 // What one tab requested since its last top-level navigation. Pure.
 
 import { isCount, isRecord } from './guards.ts';
-import { normalizeIp } from './ip.ts';
+import { formatIp, parseIp, type Ip } from './ip.ts';
 
 // Maps wherever a key is a host: hosts come from the web, and a host named
 // "__proto__" must not reach Object.prototype.
@@ -36,18 +36,15 @@ export function newTabState(pageUrl: string, now: number): TabState {
 
 const increment = (counts: Map<string, number>, key: string) => counts.set(key, (counts.get(key) ?? 0) + 1);
 
-/**
- * Returns the normalised server IP that was counted, or null. `ip` is unknown:
- * the types say string or missing, but Firefox sends null for cached responses.
- */
-export function recordCompleted(state: TabState, url: string, ip: unknown): string | null {
+/** `ip` is unknown: the types say string or missing, but Firefox sends null for cached responses. */
+export function recordCompleted(state: TabState, url: string, ip: unknown): Ip | null {
   const host = hostOf(url);
-  const serverIp = typeof ip === 'string' ? normalizeIp(ip) : null;
+  const serverIp = typeof ip === 'string' ? parseIp(ip) : null;
   if (serverIp === null) {
     increment(state.noIp, host);
   } else {
     const byIp = state.requests.get(host) ?? new Map<string, number>();
-    state.requests.set(host, increment(byIp, serverIp));
+    state.requests.set(host, increment(byIp, formatIp(serverIp)));
   }
   return serverIp;
 }
@@ -56,7 +53,9 @@ export function recordError(state: TabState): void {
   state.errorCount++;
 }
 
-export const ipsOf = (state: TabState) => new Set(state.requests.values().flatMap((byIp) => byIp.keys()));
+/** Each server IP once, parsed back from the canonical keys. */
+export const serverIps = (state: TabState): Ip[] =>
+  [...new Set(state.requests.values().flatMap((byIp) => byIp.keys()))].map(parseIp).filter((ip) => ip !== null);
 
 export function toStored(state: TabState): StoredTabState {
   return {

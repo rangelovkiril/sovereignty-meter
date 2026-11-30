@@ -110,7 +110,7 @@ function caches(partial: Partial<Caches>): Caches {
 const asnOk = (holder: string, regCountry: string): AsnEntry => ({ status: 'ok', fetchedAt: NOW, holder, regCountry });
 
 test('cachedIpInfo: local addresses are never looked up', () => {
-  assert.deepEqual(cachedIpInfo(caches({}), '192.168.1.1', NOW), { status: 'local' });
+  assert.deepEqual(cachedIpInfo(caches({}), ip('192.168.1.1'), NOW), { status: 'local' });
 });
 
 test('cachedIpInfo: pending until prefix, location and every ASN are known', () => {
@@ -119,19 +119,19 @@ test('cachedIpInfo: pending until prefix, location and every ASN are known', () 
     geo: { '1.1.1.0/24': { status: 'ok', fetchedAt: NOW, country: null } },
     asn: { '13335': asnOk('CLOUDFLARENET - Cloudflare, Inc.', 'US') },
   });
-  assert.deepEqual(cachedIpInfo(full, '1.1.1.1', NOW), {
+  assert.deepEqual(cachedIpInfo(full, ip('1.1.1.1'), NOW), {
     status: 'resolved',
     asns: [{ asn: 13335, holder: 'CLOUDFLARENET - Cloudflare, Inc.', regCountry: 'US' }],
     locationCountry: null,
   });
-  assert.equal(cachedIpInfo({ ...full, prefix: {} }, '1.1.1.1', NOW).status, 'pending');
-  assert.equal(cachedIpInfo({ ...full, geo: {} }, '1.1.1.1', NOW).status, 'pending');
-  assert.equal(cachedIpInfo({ ...full, asn: {} }, '1.1.1.1', NOW).status, 'pending');
+  assert.equal(cachedIpInfo({ ...full, prefix: {} }, ip('1.1.1.1'), NOW).status, 'pending');
+  assert.equal(cachedIpInfo({ ...full, geo: {} }, ip('1.1.1.1'), NOW).status, 'pending');
+  assert.equal(cachedIpInfo({ ...full, asn: {} }, ip('1.1.1.1'), NOW).status, 'pending');
 });
 
 test('cachedIpInfo: a failed lookup is failed, an unannounced prefix is resolved without ASNs', () => {
-  assert.equal(cachedIpInfo(caches({ prefix: { '9.9.9.9/32': failed() } }), '9.9.9.9', NOW).status, 'failed');
-  assert.deepEqual(cachedIpInfo(caches({ prefix: { '240.0.0.1/32': ok([]) } }), '240.0.0.1', NOW), {
+  assert.equal(cachedIpInfo(caches({ prefix: { '9.9.9.9/32': failed() } }), ip('9.9.9.9'), NOW).status, 'failed');
+  assert.deepEqual(cachedIpInfo(caches({ prefix: { '240.0.0.1/32': ok([]) } }), ip('240.0.0.1'), NOW), {
     status: 'resolved',
     asns: [],
     locationCountry: null,
@@ -145,7 +145,7 @@ test('cachedIpInfo: a failed location only blanks that field', () => {
       geo: { '5.5.5.5/32': { status: 'error', fetchedAt: NOW, country: null } },
       asn: { '24940': asnOk('HETZNER-AS Hetzner Online GmbH', 'DE') },
     }),
-    '5.5.5.5',
+    ip('5.5.5.5'),
     NOW,
   );
   assert.deepEqual(info, {
@@ -162,7 +162,7 @@ test('cachedIpInfo: a failed ASN lookup fails the IP (jurisdiction lost to an ou
       geo: { '157.240.0.0/16': { status: 'ok', fetchedAt: NOW, country: 'BG' } },
       asn: { '32934': { status: 'error', fetchedAt: NOW, holder: null, regCountry: null } },
     }),
-    '157.240.1.1',
+    ip('157.240.1.1'),
     NOW,
   );
   assert.deepEqual(info, { status: 'failed' });

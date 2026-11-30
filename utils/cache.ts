@@ -4,7 +4,7 @@
 import type { AsnInfo, IpInfo } from './aggregate.ts';
 import { CACHE } from './config.ts';
 import { isRecord, isStringOrNull } from './guards.ts';
-import { coveringPrefixes, isPrivate, parseIp, type Ip } from './ip.ts';
+import { coveringPrefixes, formatCidr, isPrivate, type Ip } from './ip.ts';
 
 export interface CacheEntry {
   fetchedAt: number;
@@ -51,7 +51,7 @@ export function lookupPrefix<T extends CacheEntry>(
   ip: Ip,
   now: number,
 ): Lookup<T> {
-  const fresh = coveringPrefixes(ip).flatMap((key) => {
+  const fresh = coveringPrefixes(ip).map(formatCidr).flatMap((key) => {
     const entry = cache[key];
     return entry !== undefined && isFresh(entry, now) ? [{ key, entry }] : [];
   });
@@ -89,17 +89,15 @@ export function withoutErrors<T extends CacheEntry>(cache: Readonly<Record<strin
  * What the caches know about an IP, without the network. A failed prefix or
  * ASN lookup means an outage (fog); a failed location only blanks that field.
  */
-export function cachedIpInfo(caches: Caches, ip: string, now: number): IpInfo {
-  const parsed = parseIp(ip);
-  if (parsed === null) return { status: 'failed' };
-  if (isPrivate(parsed)) return { status: 'local' };
+export function cachedIpInfo(caches: Caches, ip: Ip, now: number): IpInfo {
+  if (isPrivate(ip)) return { status: 'local' };
 
-  const prefix = lookupPrefix(caches.prefix, parsed, now);
+  const prefix = lookupPrefix(caches.prefix, ip, now);
   if (prefix.kind !== 'hit') return { status: prefix.kind === 'miss' ? 'pending' : 'failed' };
   // Announced by nobody: an answer, just no jurisdiction.
   if (prefix.entry.originAsns.length === 0) return { status: 'resolved', asns: [], locationCountry: null };
 
-  const geo = lookupPrefix(caches.geo, parsed, now);
+  const geo = lookupPrefix(caches.geo, ip, now);
   const asns = prefix.entry.originAsns.map((asn) => ({ asn, found: lookupAsn(caches.asn, asn, now) }));
   if (geo.kind === 'miss' || asns.some(({ found }) => found.kind === 'miss')) return { status: 'pending' };
   if (asns.some(({ found }) => found.kind === 'failed')) return { status: 'failed' };

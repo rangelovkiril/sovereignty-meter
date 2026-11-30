@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { fromStored, ipsOf, newTabState, recordCompleted, recordError, toStored } from '../utils/tab-state.ts';
+import { formatIp } from '../utils/ip.ts';
+import { fromStored, newTabState, recordCompleted, recordError, serverIps, toStored } from '../utils/tab-state.ts';
 
 const NOW = 1_800_000_000_000;
 
@@ -19,7 +20,7 @@ test('requests are counted per host and normalised IP', () => {
   recordCompleted(state, 'https://cdn.example.com/a.js', '104.22.2.1');
   recordCompleted(state, 'https://cdn.example.com/b.js', '104.22.2.1');
   recordCompleted(state, 'https://cdn.example.com/c.js', '::ffff:104.22.2.1'); // same server
-  recordCompleted(state, 'https://cdn.example.com/d.js', '[2606:4700::1111]');
+  recordCompleted(state, 'https://cdn.example.com/d.js', '2606:4700::1111');
   recordCompleted(state, 'https://fonts.example.net/f.woff2', '104.22.2.1');
 
   assert.deepEqual(state.requests.get('cdn.example.com'), new Map([['104.22.2.1', 3], ['2606:4700::1111', 1]]));
@@ -91,11 +92,11 @@ test('malformed stored data is rejected', () => {
   }
 });
 
-test('ipsOf lists each server IP once', () => {
+test('serverIps lists each server IP once', () => {
   const state = newTabState('https://example.bg/', NOW);
   recordCompleted(state, 'https://a.example/1', '1.1.1.1');
   recordCompleted(state, 'https://b.example/1', '1.1.1.1');
   recordCompleted(state, 'https://b.example/2', '2001:db8::1');
   recordCompleted(state, 'https://c.example/1', undefined);
-  assert.deepEqual([...ipsOf(state)].sort(), ['1.1.1.1', '2001:db8::1']);
+  assert.deepEqual(serverIps(state).map(formatIp).sort(), ['1.1.1.1', '2001:db8::1']);
 });
