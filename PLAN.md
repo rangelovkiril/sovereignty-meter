@@ -76,6 +76,7 @@ now: classification is an object with axes, so a future `entity` axis fits.
 | Tests | Node's built-in `node:test` for pure utils, run on the `.ts` sources (Node strips types; `erasableSyntaxOnly` keeps them strippable) | No test framework dependency |
 | IP parsing | `ipaddr.js`, wrapped by `utils/ip.ts` (nothing else imports it) | Maintained against the RFCs, no dependencies, widely trusted; hand-written parsers and regexes are a maintenance liability. The wrapper adds strict input (four-part decimal IPv4, no zone ids), IPv4-mapped → IPv4, and our list of local ranges |
 | Supply chain | Trivy scan in CI before release | The extension ships to anyone who installs it; dependencies are scanned, not just trusted |
+| CI | `ci.yml` on every push/PR (typecheck, tests, both builds; Trivy → SARIF in the Security tab); `release.yml` on tag `vX.Y.Z` (tag = package.json version, checks, Trivy gate on HIGH/CRITICAL, zips, `web-ext sign --channel unlisted`, `gh release create`). Actions pinned by commit SHA; least-privilege `permissions`; AMO keys as secrets `AMO_JWT_ISSUER`/`AMO_JWT_SECRET` | Errors show up on push, not at release; findings land where GitHub shows them; a moved tag cannot swap the code we run. `web-ext` (Mozilla's official tool, run via `npx` at a pinned version, not a project dependency) is the one that returns the signed `.xpi` |
 | Node types | `@types/node` in the single tsconfig | Needed for `node:test`/`node:assert`. Cannot be isolated to tests: WXT's types import Vite, whose types reference `node`, so Node globals are visible in extension code too — don't use them there |
 | Browsers | Chrome MV3, Firefox MV2 (WXT defaults) | Same code; SW lifecycle handling matters only in Chrome |
 
@@ -300,7 +301,7 @@ sovereignty-meter/
 │  └─ config.ts  messages.ts  log.ts  guards.ts
 ├─ tests/            # node:test, pure utils only
 ├─ public/  icon/  flags/  fonts/  licenses/
-└─ .github/workflows/release.yml
+└─ .github/workflows/  ci.yml  release.yml
 ```
 
 Manifest extras: `browser_specific_settings.gecko.id` =
@@ -384,7 +385,7 @@ and a short note of what Kiril should be able to explain.
 - [x] Step 12 — popup states
 - [x] Step 13 — harbour scene
 - [x] Step 14 — settings
-- [ ] Step 15 — hardening
+- [ ] Step 15 — hardening (partly: Chrome checks done in step 14 testing)
 
 ## 10. Findings
 
