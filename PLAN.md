@@ -125,7 +125,8 @@ stored under the IP's own /32 or /128). Every response is validated with
 type guards.
 
 **Classification** per request:
-`{ jurisdiction: 'in' | 'out' | 'unknown' | 'local', location: same }`,
+`{ jurisdiction: 'in' | 'out' | 'unknown', location: same }` (local addresses
+never reach classification; they are counted as their own category),
 relative to the selected region. Multi-origin prefix: if every origin ASN's
 country lands on the same side (all in / all out), that is the verdict;
 any disagreement or missing country → `unknown`. Non-country codes (`EU`,

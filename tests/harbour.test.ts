@@ -23,18 +23,18 @@ test('the five largest operators are moored, wherever they are served from', () 
   const operators = [1, 2, 3, 4, 5, 6, 7].map((asn) =>
     row(asn, asn % 2 === 0 ? { location: 'out', locationCountry: 'US' } : { location: 'unknown', locationCountry: null }),
   );
-  const { ships } = harbourLayout(operators);
+  const ships = harbourLayout(operators);
   assert.deepEqual(ships.map((ship) => ship.asn).sort(), [1, 2, 3, 4, 5]);
   assert.ok(ships.every((ship) => ship.scale === 2.4)); // Brand book scale for five
 });
 
 test('unknown location: jurisdiction flag only', () => {
-  const [ship] = harbourLayout([row(13335, { location: 'unknown', locationCountry: null })]).ships;
+  const [ship] = harbourLayout([row(13335, { location: 'unknown', locationCountry: null })]);
   assert.deepEqual(ship?.flags.map((flag) => flag.country), ['US']);
 });
 
 test('ship type follows the operator class', () => {
-  const { ships } = harbourLayout([
+  const ships = harbourLayout([
     row(1, { operatorClass: 'hyperscaler' }),
     row(2, { operatorClass: 'cdn' }),
     row(3, { operatorClass: 'hosting' }),
@@ -47,7 +47,7 @@ test('ship type follows the operator class', () => {
 
 test('drawn back to front, largest first from the left, mock-up waterlines', () => {
   const operators = [1, 2, 3, 4, 5].map((asn) => row(asn, {}));
-  const { ships } = harbourLayout(operators);
+  const ships = harbourLayout(operators);
   const ys = ships.map((ship) => ship.y);
   assert.deepEqual(ys, [...ys].sort((a, b) => a - b));
   const byAsn = new Map(ships.map((ship) => [ship.asn, ship]));
@@ -64,7 +64,7 @@ test('fewer ships are bigger, never overlapping, flags inside the scene', () => 
 
   for (const count of [1, 2, 3, 4, 5]) {
     const operators = Array.from({ length: count }, (_, i) => row(i + 1, { operatorClass: 'hyperscaler' }));
-    const ships = harbourLayout(operators).ships.sort((a, b) => a.x - b.x);
+    const ships = harbourLayout(operators).sort((a, b) => a.x - b.x);
     for (let i = 1; i < ships.length; i++) {
       const left = ships[i - 1];
       const right = ships[i];
@@ -80,7 +80,7 @@ test('fewer ships are bigger, never overlapping, flags inside the scene', () => 
 });
 
 test('flags: jurisdiction always, location only when it differs', () => {
-  const { ships } = harbourLayout([
+  const ships = harbourLayout([
     row(13335, { jurisdictionCountry: 'US', locationCountry: 'BG' }),
     row(24940, { jurisdictionCountry: 'DE', locationCountry: 'DE', jurisdiction: 'in' }),
     row(64500, { jurisdictionCountry: null, locationCountry: 'BG', jurisdiction: 'unknown' }),
@@ -96,7 +96,7 @@ test('the same operator always gets the same paint; other is neutral', () => {
 });
 
 test('each ship sinks into a strip of water down to the bottom edge', () => {
-  const ships = harbourLayout([1, 2, 3, 4, 5].map((asn) => row(asn, { operatorClass: 'cdn' }))).ships;
+  const ships = harbourLayout([1, 2, 3, 4, 5].map((asn) => row(asn, { operatorClass: 'cdn' })));
   const ship = ships.find((s) => s.asn === 1);
   assert.ok(ship);
   // Feeder hull is 18 units: at 2.4 the strip is 18 × 2.4 + 6 = 49.2 px wide.

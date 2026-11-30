@@ -1,6 +1,5 @@
-// Operator class per ASN (decides the ship type in the harbour scene) and the
-// display form of a holder name. RIPEstat has no "class" field, so this is a
-// small curated table; anything not in it is `other`.
+// Operator class per ASN (the ship type) and the display form of a holder
+// name. RIPEstat has no class field: a curated table, everything else `other`.
 
 export type OperatorClass = 'hyperscaler' | 'cdn' | 'hosting' | 'local-isp' | 'other';
 
@@ -52,20 +51,14 @@ const CLASSES: Readonly<Record<number, OperatorClass>> = {
   8262: 'local-isp', // Evolink
 };
 
-export function operatorClass(asn: number): OperatorClass {
-  return CLASSES[asn] ?? 'other';
-}
+export const operatorClass = (asn: number): OperatorClass => CLASSES[asn] ?? 'other';
 
 /**
- * as-overview gives "<AS name> <holder>". ARIN and APNIC put " - " between
- * them ("CLOUDFLARENET - Cloudflare, Inc."), RIPE NCC only a space
- * ("HETZNER-AS Hetzner Online GmbH"). The AS name never contains spaces, so:
- * drop the first word and a following "-". A lone word is kept as is.
+ * "<AS name> <holder>": ARIN/APNIC put " - " between them, RIPE NCC only a
+ * space. AS names have no spaces, so drop the first word and a "-".
  */
 export function holderName(raw: string | null): string | null {
-  if (raw === null) return null;
-  const text = raw.trim();
+  const text = raw?.trim() ?? '';
   if (text === '') return null;
-  const match = /^\S+\s+(?:-\s+)?(.+)$/.exec(text);
-  return match?.[1] ?? text;
+  return /^\S+\s+(?:-\s+)?(.+)$/.exec(text)?.[1] ?? text;
 }

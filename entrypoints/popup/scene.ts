@@ -34,7 +34,7 @@ export function drawScene(operators: readonly OperatorRow[], fog: boolean): void
 
   const ships: SVGElement[] = [];
   const flags: SVGElement[] = [];
-  for (const ship of harbourLayout(operators).ships) {
+  for (const ship of harbourLayout(operators)) {
     const use = svg('use', {
       href: `#ship-${ship.kind}`,
       transform: `translate(${Math.round(ship.x * 100) / 100} ${ship.y}) scale(${ship.scale})`,

@@ -1,5 +1,3 @@
-// Reads and writes settings in storage.sync. Used by the background (to
-// classify) and by the popup (to show and change them).
 
 import { browser } from 'wxt/browser';
 
@@ -8,7 +6,7 @@ import { parseSettings, SETTINGS_KEY, type Settings } from './settings.ts';
 
 let current: Promise<Settings> | undefined;
 
-/** Read once, then kept up to date by watchSettings. */
+/** Read once; watchSettings keeps it current in the background. */
 export function getSettings(): Promise<Settings> {
   current ??= browser.storage.sync.get(SETTINGS_KEY).then((items) => parseSettings(items[SETTINGS_KEY]));
   return current;
@@ -20,10 +18,7 @@ export async function saveRegion(region: Region): Promise<void> {
   await browser.storage.sync.set({ [SETTINGS_KEY]: settings });
 }
 
-/**
- * Calls `onChange` whenever the settings change — from our popup, or synced
- * from another device. Register it synchronously in the background's main().
- */
+/** From our popup or synced from another device. Register in main(). */
 export function watchSettings(onChange: () => void): void {
   browser.storage.onChanged.addListener((changes, area) => {
     const change = changes[SETTINGS_KEY];

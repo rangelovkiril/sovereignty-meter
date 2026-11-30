@@ -46,16 +46,12 @@ test('multi-origin jurisdiction: agreement counts, disagreement is unknown', () 
 test('classify fills both axes independently', () => {
   // Cloudflare: registered in the US, served from Sofia.
   assert.deepEqual(
-    classify({ kind: 'public', registrationCountries: ['US'], locationCountry: 'BG' }, 'eu27'),
+    classify({ registrationCountries: ['US'], locationCountry: 'BG' }, 'eu27'),
     { jurisdiction: 'out', location: 'in' },
   );
   // Anycast with no known location.
   assert.deepEqual(
-    classify({ kind: 'public', registrationCountries: ['US'], locationCountry: '?' }, 'eu27'),
+    classify({ registrationCountries: ['US'], locationCountry: '?' }, 'eu27'),
     { jurisdiction: 'out', location: 'unknown' },
   );
-  assert.deepEqual(classify({ kind: 'local' }, 'eu27'), {
-    jurisdiction: 'local',
-    location: 'local',
-  });
 });

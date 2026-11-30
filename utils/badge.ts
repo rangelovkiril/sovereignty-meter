@@ -1,5 +1,4 @@
-// What the toolbar badge shows for a report (Brand book 05). Pure; the
-// background applies it with the action API (badge-updater.ts).
+// What the toolbar badge shows (Brand book 05). Pure.
 
 import type { TabReport } from './aggregate.ts';
 import { FOG_THRESHOLD } from './config.ts';
@@ -10,43 +9,27 @@ export interface Badge {
   color: string;
 }
 
-const SLATE = '#3B4C55'; // under 50 %
-const SAND = '#E9B565'; // 50 % and above
-const INK = '#1F2D33';
-const MUTED = '#4E5E66'; // looking up, fog
-const WHITE = '#FFFFFF';
+const MUTED = (text: string): Badge => ({ text, background: '#4E5E66', color: '#FFFFFF' });
 
+/** Everything with an IP except local addresses. */
+export const publicRequests = (report: TabReport) =>
+  report.totalRequests - report.noIpRequests - report.localRequests;
 
-/** Requests to public servers: everything with an IP except local ones. */
-export function publicRequests(report: TabReport): number {
-  return report.totalRequests - report.noIpRequests - report.localRequests;
-}
-
-/** RIPEstat is failing for too much of the page to show a number (badge and popup). */
+/** Too much of the page failed to resolve to show a number (badge and popup). */
 export function isFog(report: TabReport): boolean {
   const count = publicRequests(report);
   return count > 0 && report.failedRequests >= count * FOG_THRESHOLD;
 }
 
-/**
- * null means no badge at all: no data for the tab, or nothing to measure
- * (only local addresses or no IPs, e.g. an app on localhost).
- */
+/** null: no badge (no data, or nothing public to measure, e.g. localhost). */
 export function badgeFor(report: TabReport | null): Badge | null {
-  if (report === null) return null;
-
-  if (publicRequests(report) === 0) return null;
-  if (isFog(report)) return { text: '?', background: MUTED, color: WHITE };
-  if (report.pendingRequests > 0) {
-    return { text: '…', background: MUTED, color: WHITE };
-  }
-  // Nothing pending, yet no jurisdiction known (e.g. only "EU"-coded ASes).
-  if (report.jurisdictionInShare === null) {
-    return { text: '?', background: MUTED, color: WHITE };
-  }
+  if (report === null || publicRequests(report) === 0) return null;
+  if (isFog(report)) return MUTED('?');
+  if (report.pendingRequests > 0) return MUTED('…');
+  if (report.jurisdictionInShare === null) return MUTED('?'); // only unknown jurisdictions
 
   const percent = Math.round(report.jurisdictionInShare * 100);
   return percent >= 50
-    ? { text: String(percent), background: SAND, color: INK }
-    : { text: String(percent), background: SLATE, color: WHITE };
+    ? { text: String(percent), background: '#E9B565', color: '#1F2D33' } // sand, ink
+    : { text: String(percent), background: '#3B4C55', color: '#FFFFFF' }; // slate, white
 }

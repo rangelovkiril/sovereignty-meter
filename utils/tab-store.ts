@@ -1,25 +1,14 @@
-// Per-tab state: memory is a cache, storage.session is the source of truth.
-// Chrome stops an idle service worker after ~30 s and memory is lost; on the
-// next event the state is read back from storage.session.
+// Per-tab state: memory is a cache, storage.session the source of truth.
+// Chrome stops an idle service worker after ~30 s; memory goes, storage stays.
 
 import { browser } from 'wxt/browser';
 
 import { TAB_STATE_SAVE_DELAY_MS } from './config.ts';
-import {
-  fromStored,
-  newTabState,
-  recordCompleted,
-  recordError,
-  toStored,
-  type TabState,
-} from './tab-state.ts';
+import { shareInFlight } from './in-flight.ts';
+import { fromStored, newTabState, recordCompleted, recordError, toStored, type TabState } from './tab-state.ts';
 
-
-/** Memory cache. null = storage has nothing for this tab (we checked). */
-const tabs = new Map<number, TabState | null>();
-/** Storage reads in progress, so concurrent events share one read. */
+const tabs = new Map<number, TabState | null>(); // null: storage has nothing (checked)
 const loading = new Map<number, Promise<TabState | null>>();
-/** Tabs changed since the last save. */
 const dirty = new Set<number>();
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -27,38 +16,28 @@ const storageKey = (tabId: number) => `tab:${tabId}`;
 
 export function getTabState(tabId: number): Promise<TabState | null> {
   const cached = tabs.get(tabId);
-  if (cached !== undefined) return Promise.resolve(cached);
-
-  let pending = loading.get(tabId);
-  if (pending === undefined) {
-    pending = load(tabId).finally(() => loading.delete(tabId));
-    loading.set(tabId, pending);
-  }
-  return pending;
+  return cached !== undefined ? Promise.resolve(cached) : shareInFlight(loading, tabId, () => load(tabId));
 }
 
 async function load(tabId: number): Promise<TabState | null> {
   const key = storageKey(tabId);
   const items = await browser.storage.session.get(key);
-  // A navigation may have created fresh state while we were reading; it wins.
+  // A navigation during the read created fresh state; it wins.
   if (!tabs.has(tabId)) tabs.set(tabId, fromStored(items[key]));
   return tabs.get(tabId) ?? null;
 }
 
-/** New top-level page in the tab: start from zero. */
 export function startPage(tabId: number, pageUrl: string): void {
   tabs.set(tabId, newTabState(pageUrl, Date.now()));
   markDirty(tabId);
 }
 
-/** Returns the normalised server IP that was counted, or null. */
+/** The normalised server IP that was counted, or null. */
 export async function addCompleted(tabId: number, url: string, ip: unknown): Promise<string | null> {
   const state = await getTabState(tabId);
-  // No state: the page was loaded before we were running → "no data, reload".
-  if (state === null) return null;
-  const serverIp = recordCompleted(state, url, ip);
+  if (state === null) return null; // loaded before we were running
   markDirty(tabId);
-  return serverIp;
+  return recordCompleted(state, url, ip);
 }
 
 export async function addError(tabId: number): Promise<void> {
@@ -68,10 +47,12 @@ export async function addError(tabId: number): Promise<void> {
   markDirty(tabId);
 }
 
-/** Tabs with data in memory: the ones whose badge may change. */
-export function trackedTabIds(): number[] {
-  return [...tabs].filter(([, state]) => state !== null).map(([tabId]) => tabId);
-}
+export const trackedTabIds = () =>
+  tabs
+    .entries()
+    .filter(([, state]) => state !== null)
+    .map(([tabId]) => tabId)
+    .toArray();
 
 export async function removeTab(tabId: number): Promise<void> {
   tabs.delete(tabId);
@@ -79,21 +60,19 @@ export async function removeTab(tabId: number): Promise<void> {
   await browser.storage.session.remove(storageKey(tabId));
 }
 
-// --- Debounced saving -----------------------------------------------------------
-
 function markDirty(tabId: number): void {
   dirty.add(tabId);
   saveTimer ??= setTimeout(() => void flush(), TAB_STATE_SAVE_DELAY_MS);
 }
 
-/** Writes all changed tabs in one storage call. */
 async function flush(): Promise<void> {
   saveTimer = undefined;
-  const items: Record<string, unknown> = {};
-  for (const tabId of dirty) {
-    const state = tabs.get(tabId);
-    if (state) items[storageKey(tabId)] = toStored(state);
-  }
+  const items = Object.fromEntries(
+    [...dirty].flatMap((tabId) => {
+      const state = tabs.get(tabId);
+      return state ? [[storageKey(tabId), toStored(state)]] : [];
+    }),
+  );
   dirty.clear();
   try {
     await browser.storage.session.set(items);
