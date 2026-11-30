@@ -10,7 +10,7 @@ let port: Browser.runtime.Port | null = null;
 
 const send = (message: PopupMessage) => port?.postMessage(message);
 
-const hostOf = (url: string | undefined) => (url !== undefined && URL.canParse(url) ? new URL(url).hostname : '');
+const hostOf = (url: string | undefined) => (url && URL.canParse(url) ? new URL(url).hostname : '');
 
 function connect(tabId: number, host: string): void {
   const current = browser.runtime.connect({ name: PORT_NAME });

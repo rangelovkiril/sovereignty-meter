@@ -1,6 +1,7 @@
 import { browser, type Browser } from 'wxt/browser';
 
 import type { TabReport } from './aggregate.ts';
+import { isPresent } from './guards.ts';
 import { logError } from './log.ts';
 import { isPopupMessage, PORT_NAME, unsupportedReason, type BackgroundMessage, type PopupMessage } from './messages.ts';
 import { getReport } from './report.ts';
@@ -40,7 +41,7 @@ async function handle(message: PopupMessage, tabId: number | null, port: Port): 
     case 'lookup:retry': {
       if (tabId === null) return;
       const state = await getTabState(tabId);
-      if (state !== null) await retryFailed(serverIps(state));
+      await retryFailed(state ? serverIps(state) : []);
       post(port, await messageFor(tabId, await getReport(tabId)));
       return;
     }
@@ -53,7 +54,7 @@ async function handle(message: PopupMessage, tabId: number | null, port: Port): 
 
 async function resolveTrackedTabs(): Promise<void> {
   const states = await Promise.all(trackedTabIds().map(getTabState));
-  await Promise.all(states.flatMap((state) => (state === null ? [] : serverIps(state))).map(resolve));
+  await Promise.all(states.filter(isPresent).flatMap(serverIps).map(resolve));
 }
 
 function unwatch(tabId: number, port: Port): void {
@@ -70,14 +71,14 @@ function post(port: Port, message: BackgroundMessage): void {
 }
 
 async function messageFor(tabId: number, report: TabReport | null): Promise<BackgroundMessage> {
-  if (report !== null) return { type: 'report:update', report };
+  if (report) return { type: 'report:update', report };
   const tab = await browser.tabs.get(tabId).catch(() => undefined);
   return { type: 'report:unsupported', reason: unsupportedReason(tab?.url) };
 }
 
 export async function publishReport(tabId: number, report: TabReport | null): Promise<void> {
   const ports = watchers.get(tabId);
-  if (ports === undefined) return;
+  if (!ports) return;
   const message = await messageFor(tabId, report);
   ports.forEach((port) => post(port, message));
 }

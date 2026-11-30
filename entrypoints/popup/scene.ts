@@ -25,7 +25,7 @@ export function drawScene(operators: readonly OperatorRow[], fog: boolean): void
     ...layout.flatMap(({ flags }) =>
       flags.flatMap(({ country, ...box }) => {
         const href = flagPath(country);
-        return href === null ? [] : [svg('image', { href, ...box, preserveAspectRatio: 'none' })];
+        return href ? [svg('image', { href, ...box, preserveAspectRatio: 'none' })] : [];
       }),
     ),
   );

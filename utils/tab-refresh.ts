@@ -47,7 +47,7 @@ async function applyBadge(tabId: number, report: TabReport | null): Promise<void
   const badge = badgeFor(report);
   try {
     await action.setBadgeText({ tabId, text: badge?.text ?? '' });
-    if (badge === null) return;
+    if (!badge) return;
     await action.setBadgeBackgroundColor({ tabId, color: badge.background });
     await action.setBadgeTextColor?.({ tabId, color: badge.color });
   } catch {

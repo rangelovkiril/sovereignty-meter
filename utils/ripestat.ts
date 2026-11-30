@@ -1,5 +1,5 @@
 import { RIPESTAT } from './config.ts';
-import { isRecord } from './guards.ts';
+import { isPresent, isRecord } from './guards.ts';
 import { shareInFlight } from './in-flight.ts';
 import { cidrContains, formatCidr, formatIp, hostPrefix, parseCidr, type Ip } from './ip.ts';
 
@@ -113,13 +113,13 @@ export function parseNetworkInfo(data: Record<string, unknown>): NetworkInfo {
 
   const cidr = parseCidr(prefix);
   const originAsns = asns.map(parseAsn);
-  if (cidr === null || originAsns.includes(null)) throw invalid('network-info');
-  return { prefix: formatCidr(cidr), originAsns: originAsns.filter((asn) => asn !== null) };
+  if (!cidr || originAsns.includes(null)) throw invalid('network-info');
+  return { prefix: formatCidr(cidr), originAsns: originAsns.filter(isPresent) };
 }
 
 export function parseHolder(data: Record<string, unknown>): string | null {
   const { holder } = data;
-  if (holder === null || holder === '') return null;
+  if (!holder) return null;
   if (typeof holder !== 'string') throw invalid('as-overview');
   return holder;
 }
@@ -128,7 +128,7 @@ export function parseRegistrationCountry(data: Record<string, unknown>): string 
   const { located_resources: located } = data;
   if (!Array.isArray(located)) throw invalid('rir-stats-country');
   const [first]: unknown[] = located;
-  if (first === undefined) return null;
+  if (!first) return null;
   if (!isRecord(first) || typeof first.location !== 'string') throw invalid('rir-stats-country');
   return first.location || null;
 }
@@ -154,15 +154,15 @@ export function parseGeo(data: Record<string, unknown>, ip: Ip): Geo {
   const { located_resources: located } = data;
   if (!Array.isArray(located)) throw invalid('maxmind-geo-lite');
   const [first]: unknown[] = located;
-  if (first === undefined) return { country: null, prefix: ownPrefix };
+  if (!first) return { country: null, prefix: ownPrefix };
   if (!isRecord(first) || !Array.isArray(first.locations)) throw invalid('maxmind-geo-lite');
 
   const [best] = first.locations.map(parseLocation).toSorted((a, b) => b.covered - a.covered);
-  if (best === undefined) return { country: null, prefix: ownPrefix };
+  if (!best) return { country: null, prefix: ownPrefix };
 
   const containing = best.prefixes
     .map((candidate) => (typeof candidate === 'string' ? parseCidr(candidate) : null))
-    .find((cidr) => cidr !== null && cidrContains(cidr, ip));
+    .find((cidr) => cidr && cidrContains(cidr, ip));
   return {
     country: best.country === '?' || best.country === '' ? null : best.country,
     prefix: containing ? formatCidr(containing) : ownPrefix,

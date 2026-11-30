@@ -2,7 +2,7 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 
 export function byId(id: string): HTMLElement {
   const found = document.getElementById(id);
-  if (found === null) throw new Error(`popup: #${id} missing`);
+  if (!found) throw new Error(`popup: #${id} missing`);
   return found;
 }
 

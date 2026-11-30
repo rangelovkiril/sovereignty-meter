@@ -88,9 +88,9 @@ function place(row: OperatorRow, centre: number, y: number, scale: number): Ship
   const corner = { x: main.x + main.width * 0.725, y: main.y + main.height * 0.65, width: 3.08 * scale, height: 2.33 * scale };
   const { jurisdictionCountry: jurisdiction, locationCountry: location } = row;
   const flags: Flag[] =
-    jurisdiction === null
+    !jurisdiction
       ? []
-      : location === null || location === jurisdiction
+      : !location || location === jurisdiction
         ? [{ country: jurisdiction, ...main }]
         : [{ country: jurisdiction, ...main }, { country: location, ...corner }];
 

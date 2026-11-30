@@ -18,7 +18,7 @@ export function isFog(report: TabReport): boolean {
 }
 
 export function badgeFor(report: TabReport | null): Badge | null {
-  if (report === null || publicRequests(report) === 0) return null;
+  if (!report || publicRequests(report) === 0) return null;
   if (isFog(report)) return MUTED('?');
   if (report.pendingRequests > 0) return MUTED('…');
   if (report.jurisdictionInShare === null) return MUTED('?');

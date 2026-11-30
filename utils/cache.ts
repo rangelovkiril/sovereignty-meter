@@ -43,17 +43,17 @@ export function lookupPrefix<T extends CacheEntry>(
 ): Lookup<T> {
   const fresh = coveringPrefixes(ip).map(formatCidr).flatMap((key) => {
     const entry = cache[key];
-    return entry !== undefined && isFresh(entry, now) ? [{ key, entry }] : [];
+    return entry && isFresh(entry, now) ? [{ key, entry }] : [];
   });
   const hit = fresh.find(({ entry }) => entry.status === 'ok');
-  if (hit !== undefined) return { kind: 'hit', ...hit };
+  if (hit) return { kind: 'hit', ...hit };
   return fresh.length > 0 ? { kind: 'failed' } : { kind: 'miss' };
 }
 
 export function lookupAsn(cache: Readonly<Record<string, AsnEntry>>, asn: number, now: number): Lookup<AsnEntry> {
   const key = String(asn);
   const entry = cache[key];
-  if (entry === undefined || !isFresh(entry, now)) return { kind: 'miss' };
+  if (!entry || !isFresh(entry, now)) return { kind: 'miss' };
   return entry.status === 'ok' ? { kind: 'hit', key, entry } : { kind: 'failed' };
 }
 

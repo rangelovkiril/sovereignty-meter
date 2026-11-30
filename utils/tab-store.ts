@@ -31,14 +31,14 @@ export function startPage(tabId: number, pageUrl: string): void {
 
 export async function addCompleted(tabId: number, url: string, ip: unknown): Promise<Ip | null> {
   const state = await getTabState(tabId);
-  if (state === null) return null;
+  if (!state) return null;
   markDirty(tabId);
   return recordCompleted(state, url, ip);
 }
 
 export async function addError(tabId: number): Promise<void> {
   const state = await getTabState(tabId);
-  if (state === null) return;
+  if (!state) return;
   recordError(state);
   markDirty(tabId);
 }
@@ -46,7 +46,7 @@ export async function addError(tabId: number): Promise<void> {
 export const trackedTabIds = () =>
   tabs
     .entries()
-    .filter(([, state]) => state !== null)
+    .filter(([, state]) => state)
     .map(([tabId]) => tabId)
     .toArray();
 

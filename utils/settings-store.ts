@@ -19,7 +19,7 @@ export async function saveRegion(region: Region): Promise<void> {
 export function watchSettings(onChange: () => void): void {
   browser.storage.onChanged.addListener((changes, area) => {
     const change = changes[SETTINGS_KEY];
-    if (area !== 'sync' || change === undefined) return;
+    if (area !== 'sync' || !change) return;
     current = Promise.resolve(parseSettings(change.newValue));
     onChange();
   });

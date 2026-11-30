@@ -1,4 +1,5 @@
 import { classify, classifyCountry, type Classification, type Region, type Verdict } from './classify.ts';
+import { isPresent } from './guards.ts';
 import { parseIp } from './ip.ts';
 import { holderName, operatorClass, type OperatorClass } from './operators.ts';
 import type { TabState } from './tab-state.ts';
@@ -56,7 +57,7 @@ const sum = (values: Iterable<number>) => [...values].reduce((total, value) => t
 const share = (part: number, other: number) => (part + other > 0 ? part / (part + other) : null);
 
 const largest = <K>(counts: ReadonlyMap<K, number> | undefined) =>
-  counts === undefined ? undefined : [...counts].toSorted(([, a], [, b]) => b - a)[0]?.[0];
+  [...(counts ?? [])].toSorted(([, a], [, b]) => b - a)[0]?.[0];
 
 function requestsPerIp(state: TabState) {
   const observed = state.requests
@@ -64,7 +65,7 @@ function requestsPerIp(state: TabState) {
     .flatMap((byIp) => byIp.entries())
     .toArray();
   const attributed = [...state.noIp].map(([host, count]) => ({ ip: largest(state.requests.get(host)), count }));
-  const inherited = attributed.flatMap(({ ip, count }): [string, number][] => (ip === undefined ? [] : [[ip, count]]));
+  const inherited = attributed.flatMap(({ ip, count }): [string, number][] => (ip ? [[ip, count]] : []));
 
   const perIp = new Map(
     Map.groupBy([...observed, ...inherited], ([ip]) => ip)
@@ -74,13 +75,13 @@ function requestsPerIp(state: TabState) {
   return {
     perIp,
     inherited: sum(inherited.map(([, count]) => count)),
-    noIp: sum(attributed.filter(({ ip }) => ip === undefined).map(({ count }) => count)),
+    noIp: sum(attributed.filter(({ ip }) => !ip).map(({ count }) => count)),
   };
 }
 
 function operatorRow(group: ResolvedIp[], region: Region): OperatorRow | null {
   const [first] = group;
-  if (first === undefined) return null;
+  if (!first) return null;
   const locations = new Map(
     Map.groupBy(group, (ip) => ip.locationCountry)
       .entries()
@@ -109,7 +110,7 @@ export function aggregate(state: TabState, ipInfo: ReadonlyMap<string, IpInfo>, 
   const resolved = ips.flatMap(({ requests, info }): ResolvedIp[] => {
     if (info.status !== 'resolved') return [];
     const [primary, ...others] = info.asns;
-    if (primary === undefined) return [];
+    if (!primary) return [];
     const verdict = classify(
       { registrationCountries: info.asns.map((asn) => asn.regCountry), locationCountry: info.locationCountry },
       region,
@@ -133,7 +134,7 @@ export function aggregate(state: TabState, ipInfo: ReadonlyMap<string, IpInfo>, 
   )
     .values()
     .map((group) => operatorRow(group, region))
-    .filter((row) => row !== null)
+    .filter(isPresent)
     .toArray()
     .toSorted((a, b) => b.requests - a.requests || a.asn - b.asn || a.otherAsns.length - b.otherAsns.length);
 

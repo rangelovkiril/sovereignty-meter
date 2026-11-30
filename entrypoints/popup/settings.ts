@@ -2,13 +2,14 @@ import { logError } from '../../utils/log.ts';
 import type { PopupMessage } from '../../utils/messages.ts';
 import { isRegion } from '../../utils/settings.ts';
 import { getSettings, saveRegion } from '../../utils/settings-store.ts';
+import { byId } from './dom.ts';
 
 export function setupSettings(send: (message: PopupMessage) => void): void {
-  const gear = document.getElementById('settings');
-  const view = document.getElementById('settings-view');
-  const clear = document.getElementById('clear-cache');
+  const gear = byId('settings');
+  const view = byId('settings-view');
+  const clear = byId('clear-cache');
   const radios = [...document.querySelectorAll<HTMLInputElement>('input[name="region"]')];
-  if (gear === null || view === null || !(clear instanceof HTMLButtonElement)) return;
+  if (!(clear instanceof HTMLButtonElement)) return;
 
   gear.addEventListener('click', () => {
     const open = view.hidden !== false;

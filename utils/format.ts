@@ -31,4 +31,4 @@ export const REGION_SHORT: Readonly<Record<Region, string>> = {
 };
 
 export const flagPath = (country: string | null) =>
-  country !== null && /^[A-Za-z]{2}$/.test(country) ? `/flags/${country.toLowerCase()}.svg` : null;
+  country && /^[A-Za-z]{2}$/.test(country) ? `/flags/${country.toLowerCase()}.svg` : null;

@@ -31,7 +31,8 @@ export function classifyCountry(country: string | null, region: Region): Verdict
 
 export function classifyJurisdiction(countries: readonly (string | null)[], region: Region): Verdict {
   const verdicts = [...new Set(countries.map((country) => classifyCountry(country, region)))];
-  return verdicts.length === 1 && verdicts[0] !== undefined ? verdicts[0] : 'unknown';
+  const [only, ...others] = verdicts;
+  return only && others.length === 0 ? only : 'unknown';
 }
 
 export function classify(

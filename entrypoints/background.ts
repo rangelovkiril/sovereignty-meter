@@ -28,7 +28,7 @@ export default defineBackground(() => {
       addCompleted(tabId, url, ip)
         .then((serverIp) => {
           scheduleRefresh(tabId);
-          return serverIp === null ? undefined : resolve(serverIp);
+          return serverIp && resolve(serverIp);
         })
         .catch(logError);
     },

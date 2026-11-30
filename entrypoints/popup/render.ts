@@ -11,7 +11,7 @@ function flag(country: string | null, size: 'large' | 'small'): HTMLElement {
   const box = element('span', `flag flag-${size} flag-none`);
   box.title = 'Unknown';
   const path = flagPath(country);
-  if (path === null || country === null) return box;
+  if (!path || !country) return box;
 
   const image = element('img', `flag flag-${size}`);
   image.src = path;
@@ -49,7 +49,7 @@ function setHeader(host: string, right: string): void {
 
 function setFooter(report: TabReport | null): void {
   byId('footer-info').textContent =
-    report === null ? '' : `IPv6 ${formatShare(report.ipv6Share)} · ${REGION_LABELS[report.region]}`;
+    report ? `IPv6 ${formatShare(report.ipv6Share)} · ${REGION_LABELS[report.region]}` : '';
 }
 
 function showState(title: string, text: string, action: { label: string; does: StateAction } | null): void {
@@ -60,9 +60,9 @@ function showState(title: string, text: string, action: { label: string; does: S
 
   const button = byId('state-action');
   if (!(button instanceof HTMLButtonElement)) throw new Error('popup: #state-action is not a button');
-  button.hidden = action === null;
+  button.hidden = !action;
   button.disabled = false;
-  if (action !== null) {
+  if (action) {
     button.textContent = action.label;
     button.dataset.action = action.does;
   }

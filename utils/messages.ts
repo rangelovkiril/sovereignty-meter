@@ -48,7 +48,7 @@ const STORE_HOSTS: ReadonlySet<string> = new Set([
 
 // Without `tabs`, tab.url exists only for pages our host permission covers: none means a browser page.
 export function unsupportedReason(url: string | undefined): UnsupportedReason {
-  if (url === undefined || !URL.canParse(url)) return 'restricted-url';
+  if (!url || !URL.canParse(url)) return 'restricted-url';
   const { protocol, hostname } = new URL(url);
   return (protocol === 'http:' || protocol === 'https:') && !STORE_HOSTS.has(hostname) ? 'no-data' : 'restricted-url';
 }

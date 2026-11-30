@@ -1,4 +1,4 @@
-import { isCount, isRecord } from './guards.ts';
+import { isCount, isPresent, isRecord } from './guards.ts';
 import { formatIp, parseIp, type Ip } from './ip.ts';
 
 // Maps, not objects, keyed by host: a host named "__proto__" must not reach Object.prototype.
@@ -36,7 +36,7 @@ const increment = (counts: Map<string, number>, key: string) => counts.set(key, 
 export function recordCompleted(state: TabState, url: string, ip: unknown): Ip | null {
   const host = hostOf(url);
   const serverIp = typeof ip === 'string' ? parseIp(ip) : null;
-  if (serverIp === null) {
+  if (!serverIp) {
     increment(state.noIp, host);
   } else {
     const byIp = state.requests.get(host) ?? new Map<string, number>();
@@ -50,7 +50,7 @@ export function recordError(state: TabState): void {
 }
 
 export const serverIps = (state: TabState): Ip[] =>
-  [...new Set(state.requests.values().flatMap((byIp) => byIp.keys()))].map(parseIp).filter((ip) => ip !== null);
+  [...new Set(state.requests.values().flatMap((byIp) => byIp.keys()))].map(parseIp).filter(isPresent);
 
 export function toStored(state: TabState): StoredTabState {
   return {
