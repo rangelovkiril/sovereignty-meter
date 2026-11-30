@@ -305,6 +305,7 @@ sovereignty-meter/
 │  ├─ popup-port.ts  # port: who watches which tab, retry, cache clear
 │  ├─ config.ts      # tunables: timeouts, TTLs, limits, throttles, fog, harbour
 │  ├─ guards.ts      # shared type guards
+│  ├─ in-flight.ts   # shareInFlight: one pending promise per key
 │  ├─ format.ts      # popup text: percentages, labels, flag paths (pure)
 │  ├─ harbour.ts     # scene layout: which ships, where, paint, flags (pure)
 │  ├─ settings.ts    # Settings type + validation (pure)

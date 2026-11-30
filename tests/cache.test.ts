@@ -8,7 +8,7 @@ import {
   isGeoEntry,
   isPrefixEntry,
   readCache,
-  removeErrors,
+  withoutErrors,
   type Caches,
   lookupAsn,
   lookupPrefix,
@@ -92,14 +92,13 @@ test('prune drops expired entries, then the oldest beyond the cap', () => {
     'd/1': failed(CACHE.errorTtlMs), // expired
     'e/1': ok([1], CACHE.okTtlMs), // expired
   };
-  prune(cache, NOW, 2);
-  assert.deepEqual(Object.keys(cache).sort(), ['b/1', 'c/1']);
+  assert.deepEqual(Object.keys(prune(cache, NOW, 2)).sort(), ['b/1', 'c/1']);
+  assert.equal(Object.keys(cache).length, 5); // input untouched
 });
 
 test('prune leaves a small cache alone', () => {
   const cache: Record<string, PrefixEntry> = { 'a/1': ok([1]), 'b/1': ok([2]) };
-  prune(cache, NOW, 5);
-  assert.deepEqual(Object.keys(cache).sort(), ['a/1', 'b/1']);
+  assert.deepEqual(Object.keys(prune(cache, NOW, 5)).sort(), ['a/1', 'b/1']);
 });
 
 // --- cachedIpInfo ------------------------------------------------------------------
@@ -191,8 +190,7 @@ test('entry guards check each cache shape', () => {
   assert.ok(!isAsnEntry({ status: 'ok', fetchedAt: NOW, holder: 'X' }));
 });
 
-test('removeErrors forgets failures and keeps answers', () => {
+test('withoutErrors forgets failures and keeps answers', () => {
   const cache: Record<string, PrefixEntry> = { '1.1.1.0/24': ok([13335]), '9.9.9.9/32': failed() };
-  removeErrors(cache);
-  assert.deepEqual(Object.keys(cache), ['1.1.1.0/24']);
+  assert.deepEqual(Object.keys(withoutErrors(cache)), ['1.1.1.0/24']);
 });
