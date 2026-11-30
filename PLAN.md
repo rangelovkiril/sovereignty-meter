@@ -307,6 +307,7 @@ sovereignty-meter/
 │  ├─ config.ts      # tunables: timeouts, TTLs, limits, throttles, fog, harbour
 │  ├─ guards.ts      # shared type guards
 │  ├─ in-flight.ts   # shareInFlight: one pending promise per key
+│  ├─ log.ts         # logError
 │  ├─ format.ts      # popup text: percentages, labels, flag paths (pure)
 │  ├─ harbour.ts     # scene layout: which ships, where, paint, flags (pure)
 │  ├─ settings.ts    # Settings type + validation (pure)

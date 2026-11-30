@@ -1,26 +1,21 @@
-// Messages between the popup and the background. Everything goes over one
-// long-lived port: the popup opens it, says which tab it shows, and gets the
-// report now and whenever it changes. Plain JSON only (no Map, Set, classes).
+// Popup ↔ background, all over one long-lived port. Plain JSON only.
 
 import type { TabReport } from './aggregate.ts';
 import { isRecord } from './guards.ts';
 
 export const PORT_NAME = 'report';
 
-/** popup → background */
 export type PopupMessage =
-  | { type: 'report:watch'; tabId: number } // send this tab's report, now and on changes
-  | { type: 'lookup:retry' } // forget recent failures, look the tab's IPs up again
-  | { type: 'cache:clear' }; // drop every cached RIPEstat answer
+  | { type: 'report:watch'; tabId: number } // report now and on every change
+  | { type: 'lookup:retry' }
+  | { type: 'cache:clear' };
 
 export type UnsupportedReason = 'restricted-url' | 'no-data';
 
-/** background → popup */
 export type BackgroundMessage =
   | { type: 'report:update'; report: TabReport }
   | { type: 'report:unsupported'; reason: UnsupportedReason };
 
-/** The background checks what arrives; only our popup can connect, but still. */
 export function isPopupMessage(value: unknown): value is PopupMessage {
   if (!isRecord(value)) return false;
   switch (value.type) {
@@ -34,7 +29,7 @@ export function isPopupMessage(value: unknown): value is PopupMessage {
   }
 }
 
-/** The popup checks the envelope; the report itself comes from our own code. */
+/** The envelope only: the report comes from our own background. */
 export function isBackgroundMessage(value: unknown): value is BackgroundMessage {
   if (!isRecord(value)) return false;
   switch (value.type) {
@@ -47,28 +42,21 @@ export function isBackgroundMessage(value: unknown): value is BackgroundMessage 
   }
 }
 
-/** Extension stores: http(s) pages where browsers let no extension observe. */
+/** http(s) pages where browsers let no extension observe. */
 const STORE_HOSTS: ReadonlySet<string> = new Set([
   'chromewebstore.google.com',
-  'chrome.google.com', // old Chrome Web Store, under /webstore
+  'chrome.google.com',
   'addons.mozilla.org',
   'microsoftedge.microsoft.com',
 ]);
 
 /**
- * Why a tab has no data. Without the `tabs` permission, `tab.url` is only
- * present for pages our host permission covers: missing means a browser page
- * (chrome://, about:). A visible http(s) URL means the page was loaded before
- * the extension was running — unless it is an extension store.
+ * Without the `tabs` permission `tab.url` is only there for pages our host
+ * permission covers: no URL means a browser page; a visible one means the page
+ * loaded before we were running — unless it is an extension store.
  */
 export function unsupportedReason(url: string | undefined): UnsupportedReason {
-  if (url === undefined) return 'restricted-url';
-  let parsed: URL;
-  try {
-    parsed = new URL(url);
-  } catch {
-    return 'restricted-url';
-  }
-  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return 'restricted-url';
-  return STORE_HOSTS.has(parsed.hostname) ? 'restricted-url' : 'no-data';
+  if (url === undefined || !URL.canParse(url)) return 'restricted-url';
+  const { protocol, hostname } = new URL(url);
+  return (protocol === 'http:' || protocol === 'https:') && !STORE_HOSTS.has(hostname) ? 'no-data' : 'restricted-url';
 }
