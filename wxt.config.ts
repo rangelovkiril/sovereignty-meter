@@ -29,6 +29,8 @@ export default defineConfig({
     ...(manifestVersion === 3
       ? { action: { default_icon: TOOLBAR_ICON } }
       : { browser_action: { default_icon: TOOLBAR_ICON } }),
+    // Iterator helpers and the new Set methods arrived in Chrome 122.
+    ...(browser === 'chrome' && { minimum_chrome_version: '122' }),
     ...(browser === 'firefox' && {
       browser_specific_settings: {
         gecko: {
