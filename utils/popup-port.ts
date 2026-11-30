@@ -1,5 +1,3 @@
-// Background end of the popup's port: who watches which tab, and what to send.
-
 import { browser, type Browser } from 'wxt/browser';
 
 import type { TabReport } from './aggregate.ts';
@@ -43,7 +41,6 @@ async function handle(message: PopupMessage, tabId: number | null, port: Port): 
       if (tabId === null) return;
       const state = await getTabState(tabId);
       if (state !== null) await retryFailed(serverIps(state));
-      // Always answer: the popup waits for it, even if nothing was fetched.
       post(port, await messageFor(tabId, await getReport(tabId)));
       return;
     }
@@ -69,13 +66,11 @@ function post(port: Port, message: BackgroundMessage): void {
   try {
     port.postMessage(message);
   } catch {
-    // disconnected meanwhile; onDisconnect cleans up
   }
 }
 
 async function messageFor(tabId: number, report: TabReport | null): Promise<BackgroundMessage> {
   if (report !== null) return { type: 'report:update', report };
-  // tabs.get needs no permission; `url` is there only for pages we may see.
   const tab = await browser.tabs.get(tabId).catch(() => undefined);
   return { type: 'report:unsupported', reason: unsupportedReason(tab?.url) };
 }

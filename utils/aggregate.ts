@@ -1,6 +1,3 @@
-// TabState + what we know about each IP → the report for badge and popup.
-// Computed on demand, never stored; plain JSON, it travels in messages.
-
 import { classify, classifyCountry, type Classification, type Region, type Verdict } from './classify.ts';
 import { parseIp } from './ip.ts';
 import { holderName, operatorClass, type OperatorClass } from './operators.ts';
@@ -8,24 +5,24 @@ import type { TabState } from './tab-state.ts';
 
 export interface AsnInfo {
   asn: number;
-  holder: string | null; // raw as-overview holder
+  holder: string | null;
   regCountry: string | null;
 }
 
 export type IpInfo =
   | { status: 'local' }
   | { status: 'pending' }
-  | { status: 'failed' } // RIPEstat error, recently
-  | { status: 'resolved'; asns: AsnInfo[]; locationCountry: string | null }; // no asns: unannounced
+  | { status: 'failed' }
+  | { status: 'resolved'; asns: AsnInfo[]; locationCountry: string | null };
 
 export interface OperatorRow {
   asn: number;
-  otherAsns: number[]; // multi-origin prefix
-  holder: string | null; // display form
+  otherAsns: number[];
+  holder: string | null;
   operatorClass: OperatorClass;
   jurisdictionCountry: string | null;
   jurisdiction: Verdict;
-  locationCountry: string | null; // where most of its requests came from
+  locationCountry: string | null;
   location: Verdict;
   requests: number;
 }
@@ -34,15 +31,15 @@ export interface TabReport {
   pageHost: string;
   region: Region;
   totalRequests: number;
-  jurisdictionInShare: number | null; // in / (in + out), null if neither
+  jurisdictionInShare: number | null;
   locationInShare: number | null;
-  operators: OperatorRow[]; // largest first
+  operators: OperatorRow[];
   localRequests: number;
   pendingRequests: number;
-  unresolvedRequests: number; // jurisdiction unknown, for whatever reason
-  failedRequests: number; // part of unresolved: lookup failed (fog)
+  unresolvedRequests: number;
+  failedRequests: number;
   noIpRequests: number;
-  inheritedRequests: number; // no IP of their own, counted for their host's IP
+  inheritedRequests: number;
   errorCount: number;
   ipv6Share: number | null;
 }
@@ -58,11 +55,9 @@ interface ResolvedIp {
 const sum = (values: Iterable<number>) => [...values].reduce((total, value) => total + value, 0);
 const share = (part: number, other: number) => (part + other > 0 ? part / (part + other) : null);
 
-/** The key with the largest count; the first one on a tie (toSorted is stable). */
 const largest = <K>(counts: ReadonlyMap<K, number> | undefined) =>
   counts === undefined ? undefined : [...counts].toSorted(([, a], [, b]) => b - a)[0]?.[0];
 
-/** A request without an IP counts for the IP its host used most in this tab. */
 function requestsPerIp(state: TabState) {
   const observed = state.requests
     .values()
@@ -98,7 +93,7 @@ function operatorRow(group: ResolvedIp[], region: Region): OperatorRow | null {
     holder: holderName(first.primary.holder),
     operatorClass: operatorClass(first.primary.asn),
     jurisdictionCountry: first.primary.regCountry,
-    jurisdiction: first.verdict.jurisdiction, // same ASNs, same jurisdiction
+    jurisdiction: first.verdict.jurisdiction,
     locationCountry,
     location: classifyCountry(locationCountry, region),
     requests: sum(group.map((ip) => ip.requests)),
@@ -130,7 +125,6 @@ export function aggregate(state: TabState, ipInfo: ReadonlyMap<string, IpInfo>, 
   const jurisdictionOut = resolvedWhere(({ verdict }) => verdict.jurisdiction === 'out');
   const withIp = requestsWhere(() => true);
 
-  // One row per set of origin ASNs: a multi-origin prefix is its own row.
   const operators = Map.groupBy(resolved, (ip) =>
     [ip.primary, ...ip.others]
       .map((asn) => asn.asn)

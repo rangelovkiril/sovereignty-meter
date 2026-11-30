@@ -10,9 +10,7 @@ import { addCompleted, addError, removeTab, startPage, trackedTabIds } from '../
 
 const refreshAll = () => trackedTabIds().forEach((tabId) => scheduleRefresh(tabId));
 
-// Every listener is registered synchronously: Chrome wakes the service worker
-// for an event, and the listener must already be there. Observers only —
-// nothing is blocked. tabId -1: no tab (the browser itself, our RIPEstat calls).
+// Listeners are registered synchronously: Chrome wakes the service worker for an event and needs them in place.
 export default defineBackground(() => {
   browser.webRequest.onBeforeRequest.addListener(
     ({ tabId, url }) => {
@@ -44,8 +42,8 @@ export default defineBackground(() => {
     { urls: ['<all_urls>'] },
   );
 
-  onResolved(refreshAll); // new answers can change any tab's numbers
-  watchSettings(refreshAll); // so can another region
+  onResolved(refreshAll);
+  watchSettings(refreshAll);
   browser.runtime.onConnect.addListener(acceptPort);
 
   browser.tabs.onRemoved.addListener((tabId) => {
@@ -53,8 +51,6 @@ export default defineBackground(() => {
     removeTab(tabId).catch(logError);
   });
 
-  // Prerender swap: the added tab shows another page, so the removed tab's
-  // state is dropped, not moved.
   browser.tabs.onReplaced.addListener((_addedTabId, removedTabId) => {
     removeTab(removedTabId).catch(logError);
   });

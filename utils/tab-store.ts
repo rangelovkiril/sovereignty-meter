@@ -1,6 +1,3 @@
-// Per-tab state: memory is a cache, storage.session the source of truth.
-// Chrome stops an idle service worker after ~30 s; memory goes, storage stays.
-
 import { browser } from 'wxt/browser';
 
 import { TAB_STATE_SAVE_DELAY_MS } from './config.ts';
@@ -8,7 +5,7 @@ import { shareInFlight } from './in-flight.ts';
 import type { Ip } from './ip.ts';
 import { fromStored, newTabState, recordCompleted, recordError, toStored, type TabState } from './tab-state.ts';
 
-const tabs = new Map<number, TabState | null>(); // null: storage has nothing (checked)
+const tabs = new Map<number, TabState | null>();
 const loading = new Map<number, Promise<TabState | null>>();
 const dirty = new Set<number>();
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
@@ -23,7 +20,6 @@ export function getTabState(tabId: number): Promise<TabState | null> {
 async function load(tabId: number): Promise<TabState | null> {
   const key = storageKey(tabId);
   const items = await browser.storage.session.get(key);
-  // A navigation during the read created fresh state; it wins.
   if (!tabs.has(tabId)) tabs.set(tabId, fromStored(items[key]));
   return tabs.get(tabId) ?? null;
 }
@@ -33,10 +29,9 @@ export function startPage(tabId: number, pageUrl: string): void {
   markDirty(tabId);
 }
 
-/** The normalised server IP that was counted, or null. */
 export async function addCompleted(tabId: number, url: string, ip: unknown): Promise<Ip | null> {
   const state = await getTabState(tabId);
-  if (state === null) return null; // loaded before we were running
+  if (state === null) return null;
   markDirty(tabId);
   return recordCompleted(state, url, ip);
 }

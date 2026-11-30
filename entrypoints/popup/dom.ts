@@ -1,8 +1,5 @@
-// Small DOM helpers. Text always goes in through textContent, never innerHTML.
-
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
-/** Fails loudly if index.html and the code disagree about an id. */
 export function byId(id: string): HTMLElement {
   const found = document.getElementById(id);
   if (found === null) throw new Error(`popup: #${id} missing`);
@@ -20,7 +17,6 @@ export function element<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
-/** SVG needs createElementNS. Numbers are rounded to two decimals. */
 export function svg<K extends keyof SVGElementTagNameMap>(
   tag: K,
   attributes: Record<string, string | number>,

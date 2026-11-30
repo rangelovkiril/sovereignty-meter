@@ -1,6 +1,3 @@
-// Local cache of RIPEstat answers. Pure functions over plain objects; `now` is
-// a parameter so tests control time.
-
 import type { AsnInfo, IpInfo } from './aggregate.ts';
 import { CACHE } from './config.ts';
 import { isRecord, isStringOrNull } from './guards.ts';
@@ -11,17 +8,14 @@ export interface CacheEntry {
   status: 'ok' | 'error';
 }
 
-/** network-info, keyed by BGP prefix. */
 export interface PrefixEntry extends CacheEntry {
   originAsns: number[];
 }
 
-/** maxmind-geo-lite, keyed by MaxMind sub-prefix. */
 export interface GeoEntry extends CacheEntry {
   country: string | null;
 }
 
-/** as-overview + rir-stats-country, keyed by ASN. */
 export interface AsnEntry extends CacheEntry {
   holder: string | null;
   regCountry: string | null;
@@ -35,17 +29,13 @@ export interface Caches {
 
 export type Lookup<T> =
   | { kind: 'hit'; key: string; entry: T }
-  | { kind: 'failed' } // recent failure: don't ask again yet
+  | { kind: 'failed' }
   | { kind: 'miss' };
 
 export function isFresh(entry: CacheEntry, now: number): boolean {
   return now - entry.fetchedAt < (entry.status === 'ok' ? CACHE.okTtlMs : CACHE.errorTtlMs);
 }
 
-/**
- * Longest-prefix match by key lookup (keys are canonical CIDRs). A fresh
- * answer beats a fresh failure, even a more specific one.
- */
 export function lookupPrefix<T extends CacheEntry>(
   cache: Readonly<Record<string, T>>,
   ip: Ip,
@@ -67,7 +57,6 @@ export function lookupAsn(cache: Readonly<Record<string, AsnEntry>>, asn: number
   return entry.status === 'ok' ? { kind: 'hit', key, entry } : { kind: 'failed' };
 }
 
-/** Fresh entries only, at most `max`, newest kept. */
 export function prune<T extends CacheEntry>(
   cache: Readonly<Record<string, T>>,
   now: number,
@@ -80,21 +69,16 @@ export function prune<T extends CacheEntry>(
   return Object.fromEntries(kept);
 }
 
-/** For "retry": forget the failures so they are asked again. */
 export function withoutErrors<T extends CacheEntry>(cache: Readonly<Record<string, T>>): Record<string, T> {
   return Object.fromEntries(Object.entries(cache).filter(([, entry]) => entry.status === 'ok'));
 }
 
-/**
- * What the caches know about an IP, without the network. A failed prefix or
- * ASN lookup means an outage (fog); a failed location only blanks that field.
- */
 export function cachedIpInfo(caches: Caches, ip: Ip, now: number): IpInfo {
   if (isPrivate(ip)) return { status: 'local' };
 
   const prefix = lookupPrefix(caches.prefix, ip, now);
   if (prefix.kind !== 'hit') return { status: prefix.kind === 'miss' ? 'pending' : 'failed' };
-  // Announced by nobody: an answer, just no jurisdiction.
+  // A failed prefix or ASN lookup is an outage (fog); a failed location only blanks that field.
   if (prefix.entry.originAsns.length === 0) return { status: 'resolved', asns: [], locationCountry: null };
 
   const geo = lookupPrefix(caches.geo, ip, now);
@@ -110,9 +94,6 @@ export function cachedIpInfo(caches: Caches, ip: Ip, now: number): IpInfo {
     locationCountry: geo.kind === 'hit' ? geo.entry.country : null,
   };
 }
-
-// Reading back from storage.local: our own data, but an older version may have
-// stored another shape. Invalid entries are dropped and simply re-fetched.
 
 function isBaseEntry(value: unknown): value is Record<string, unknown> {
   return isRecord(value) && typeof value.fetchedAt === 'number' && (value.status === 'ok' || value.status === 'error');

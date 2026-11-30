@@ -1,6 +1,3 @@
-// Fills the caches for server IPs: memory and storage.local first, RIPEstat
-// only on a miss.
-
 import { browser } from 'wxt/browser';
 
 import type { IpInfo } from './aggregate.ts';
@@ -28,7 +25,6 @@ let saveTimer: ReturnType<typeof setTimeout> | undefined;
 const listeners = new Set<() => void>();
 const inFlight = new Map<string, Promise<void>>();
 
-/** Once per background lifetime. */
 function loadCaches(): Promise<Caches> {
   cachesPromise ??= browser.storage.local.get(Object.values(STORAGE_KEYS)).then((items) => ({
     prefix: readCache(items[STORAGE_KEYS.prefix], isPrefixEntry),
@@ -58,11 +54,9 @@ async function save(): Promise<void> {
   }
 }
 
-/** Called whenever new answers (or failures) arrived. */
 export const onResolved = (listener: () => void) => listeners.add(listener);
 const notify = () => listeners.forEach((listener) => listener());
 
-/** Async only to load the caches, so callers do all their waiting first. */
 export async function ipInfoLookup(): Promise<(ip: Ip) => IpInfo> {
   const caches = await loadCaches();
   const now = Date.now();
@@ -85,7 +79,6 @@ export async function clearCaches(): Promise<void> {
   notify();
 }
 
-/** Cheap when the caches can already answer; otherwise asks RIPEstat. */
 export const resolve = (ip: Ip) => shareInFlight(inFlight, formatIp(ip), () => resolveIp(ip));
 
 async function resolveIp(ip: Ip): Promise<void> {
@@ -115,13 +108,11 @@ async function resolvePrefix(caches: Caches, ip: Ip): Promise<{ originAsns: numb
     return { originAsns: info.originAsns, fetched: true };
   } catch (error) {
     report(error);
-    // No prefix known: the failure is recorded for this address only.
     caches.prefix[formatCidr(hostPrefix(ip))] = { status: 'error', fetchedAt: Date.now(), originAsns: [] };
     return { originAsns: [], fetched: true };
   }
 }
 
-/** true if it fetched. */
 async function resolveGeo(caches: Caches, ip: Ip): Promise<boolean> {
   if (lookupPrefix(caches.geo, ip, Date.now()).kind !== 'miss') return false;
   try {
@@ -134,7 +125,6 @@ async function resolveGeo(caches: Caches, ip: Ip): Promise<boolean> {
   return true;
 }
 
-/** true if it fetched. */
 async function resolveAsn(caches: Caches, asn: number): Promise<boolean> {
   if (lookupAsn(caches.asn, asn, Date.now()).kind !== 'miss') return false;
   try {
@@ -147,7 +137,6 @@ async function resolveAsn(caches: Caches, asn: number): Promise<boolean> {
   return true;
 }
 
-/** RIPEstat failures are expected (fog); anything else is a bug. */
 function report(error: unknown): void {
   if (error instanceof RipestatError) console.debug('Sovereignty Meter: RIPEstat', error.kind, error.message);
   else console.error('Sovereignty Meter:', error);

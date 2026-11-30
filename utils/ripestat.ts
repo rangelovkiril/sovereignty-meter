@@ -1,6 +1,3 @@
-// RIPEstat client, the only external service. Sends only IPs and ASNs.
-// https://stat.ripe.net/docs/data-api/
-
 import { RIPESTAT } from './config.ts';
 import { isRecord } from './guards.ts';
 import { shareInFlight } from './in-flight.ts';
@@ -10,13 +7,13 @@ const BASE_URL = 'https://stat.ripe.net/data';
 const SOURCEAPP = 'sovereignty-meter';
 
 export interface NetworkInfo {
-  prefix: string | null; // null: announced by nobody
+  prefix: string | null;
   originAsns: number[];
 }
 
 export interface Geo {
   country: string | null;
-  prefix: string; // the sub-prefix the answer applies to
+  prefix: string;
 }
 
 export class RipestatError extends Error {
@@ -35,10 +32,6 @@ export const fetchRegistrationCountry = async (asn: number) =>
   parseRegistrationCountry(await getData('rir-stats-country', `AS${asn}`));
 export const fetchGeo = async (ip: Ip) => parseGeo(await getData('maxmind-geo-lite', formatIp(ip)), ip);
 
-/**
- * Runs at most `max` tasks at once, the rest in FIFO order. A finishing task
- * hands its slot straight to the next waiter, so no newcomer can slip in.
- */
 export function createLimiter(max: number) {
   let active = 0;
   const waiting: (() => void)[] = [];
@@ -54,6 +47,7 @@ export function createLimiter(max: number) {
     try {
       return await task();
     } finally {
+      // Hand the slot straight to the next waiter, so no newcomer slips in between.
       const next = waiting.shift();
       if (next) next();
       else active--;
@@ -74,7 +68,6 @@ function getData(call: string, resource: string): Promise<Record<string, unknown
 async function requestWithRetry(url: URL, retry = 0): Promise<Record<string, unknown>> {
   const { status, body } = await limit(() => attempt(url));
   if ((status === 429 || status >= 500) && retry < RIPESTAT.maxRetries) {
-    // Back off outside the limiter, so others can use the slot.
     await sleep(RIPESTAT.backoffMs * 2 ** retry);
     return requestWithRetry(url, retry + 1);
   }
@@ -82,11 +75,10 @@ async function requestWithRetry(url: URL, retry = 0): Promise<Record<string, unk
   return unwrap(body);
 }
 
-/** The timeout covers reading the body too. */
 async function attempt(url: URL): Promise<{ status: number; body: unknown }> {
   try {
     const response = await fetch(url, { signal: AbortSignal.timeout(RIPESTAT.timeoutMs) });
-    if (!response.ok) return { status: response.status, body: null }; // error pages may not be JSON
+    if (!response.ok) return { status: response.status, body: null };
     const body: unknown = await response.json();
     return { status: response.status, body };
   } catch (error) {
@@ -102,13 +94,11 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const invalid = (what: string) => new RipestatError('invalid', `unexpected ${what} response`);
 
-/** Every answer is wrapped: { status: "ok", data: {...} }. */
 export function unwrap(body: unknown): Record<string, unknown> {
   if (!isRecord(body) || body.status !== 'ok' || !isRecord(body.data)) throw invalid('RIPEstat');
   return body.data;
 }
 
-/** ASNs come as strings ("13335"). */
 function parseAsn(value: unknown): number | null {
   const text = typeof value === 'number' ? String(value) : value;
   if (typeof text !== 'string' || !/^[0-9]{1,10}$/.test(text)) return null;
@@ -129,7 +119,7 @@ export function parseNetworkInfo(data: Record<string, unknown>): NetworkInfo {
 
 export function parseHolder(data: Record<string, unknown>): string | null {
   const { holder } = data;
-  if (holder === null || holder === '') return null; // unallocated
+  if (holder === null || holder === '') return null;
   if (typeof holder !== 'string') throw invalid('as-overview');
   return holder;
 }
@@ -159,7 +149,7 @@ function parseLocation(value: unknown): Location {
 }
 
 export function parseGeo(data: Record<string, unknown>, ip: Ip): Geo {
-  const ownPrefix = formatCidr(hostPrefix(ip)); // no data: remember it for this address
+  const ownPrefix = formatCidr(hostPrefix(ip));
 
   const { located_resources: located } = data;
   if (!Array.isArray(located)) throw invalid('maxmind-geo-lite');

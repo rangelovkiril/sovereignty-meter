@@ -1,5 +1,3 @@
-// Fills the static skeleton in index.html from a report.
-
 import type { OperatorRow, TabReport } from '../../utils/aggregate.ts';
 import { isFog } from '../../utils/badge.ts';
 import { flagPath, formatAsLine, formatRequests, formatShare, REGION_LABELS, REGION_SHORT } from '../../utils/format.ts';
@@ -7,7 +5,6 @@ import type { UnsupportedReason } from '../../utils/messages.ts';
 import { byId, element } from './dom.ts';
 import { drawScene } from './scene.ts';
 
-/** What the state button does; main.ts acts on it. */
 export type StateAction = 'retry' | 'reload';
 
 function flag(country: string | null, size: 'large' | 'small'): HTMLElement {
@@ -19,7 +16,7 @@ function flag(country: string | null, size: 'large' | 'small'): HTMLElement {
   const image = element('img', `flag flag-${size}`);
   image.src = path;
   image.alt = image.title = country.toUpperCase();
-  image.addEventListener('error', () => image.replaceWith(box), { once: true }); // no file for that code
+  image.addEventListener('error', () => image.replaceWith(box), { once: true });
   return image;
 }
 
@@ -89,7 +86,6 @@ export function renderReport(report: TabReport): void {
   byId('location-label').textContent = `${region} location`;
   byId('operators').replaceChildren(...report.operators.map(operatorItem));
 
-  // What is left out of the percentages, and why. Unresolved always shows.
   const notes = [
     { label: 'Looking up, not counted yet', count: report.pendingRequests },
     { label: 'Unresolved, not counted', count: report.unresolvedRequests, always: true },
@@ -113,7 +109,6 @@ function renderFog(report: TabReport): void {
   );
 }
 
-/** `host` is empty on browser pages: the browser doesn't show us their URL. */
 export function renderUnsupported(reason: UnsupportedReason, host: string): void {
   drawScene([], false);
   setFooter(null);
@@ -134,7 +129,6 @@ export function renderUnsupported(reason: UnsupportedReason, host: string): void
   }
 }
 
-/** No double clicks while the background works on it. */
 export function markActionBusy(label: string): void {
   const button = byId('state-action');
   if (button instanceof HTMLButtonElement) {

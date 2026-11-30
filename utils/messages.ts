@@ -1,12 +1,10 @@
-// Popup ↔ background, all over one long-lived port. Plain JSON only.
-
 import type { TabReport } from './aggregate.ts';
 import { isRecord } from './guards.ts';
 
 export const PORT_NAME = 'report';
 
 export type PopupMessage =
-  | { type: 'report:watch'; tabId: number } // report now and on every change
+  | { type: 'report:watch'; tabId: number }
   | { type: 'lookup:retry' }
   | { type: 'cache:clear' };
 
@@ -29,7 +27,6 @@ export function isPopupMessage(value: unknown): value is PopupMessage {
   }
 }
 
-/** The envelope only: the report comes from our own background. */
 export function isBackgroundMessage(value: unknown): value is BackgroundMessage {
   if (!isRecord(value)) return false;
   switch (value.type) {
@@ -42,7 +39,6 @@ export function isBackgroundMessage(value: unknown): value is BackgroundMessage 
   }
 }
 
-/** http(s) pages where browsers let no extension observe. */
 const STORE_HOSTS: ReadonlySet<string> = new Set([
   'chromewebstore.google.com',
   'chrome.google.com',
@@ -50,11 +46,7 @@ const STORE_HOSTS: ReadonlySet<string> = new Set([
   'microsoftedge.microsoft.com',
 ]);
 
-/**
- * Without the `tabs` permission `tab.url` is only there for pages our host
- * permission covers: no URL means a browser page; a visible one means the page
- * loaded before we were running — unless it is an extension store.
- */
+// Without `tabs`, tab.url exists only for pages our host permission covers: none means a browser page.
 export function unsupportedReason(url: string | undefined): UnsupportedReason {
   if (url === undefined || !URL.canParse(url)) return 'restricted-url';
   const { protocol, hostname } = new URL(url);

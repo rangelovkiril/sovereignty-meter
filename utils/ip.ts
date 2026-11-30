@@ -13,11 +13,10 @@ const bitsOf = (ip: Ip) => (ip.kind() === 'ipv4' ? 32 : 128);
 
 export function parseIp(text: string): Ip | null {
   if (!ipaddr.IPv4.isValidFourPartDecimal(text) && !ipaddr.IPv6.isValid(text)) return null;
-  const ip = ipaddr.process(text); // IPv4-mapped IPv6 becomes IPv4: the same server
+  const ip = ipaddr.process(text);
   return ip instanceof ipaddr.IPv6 && ip.zoneId ? null : ip;
 }
 
-/** The prefix of the given length that contains `ip`, host bits cleared. */
 export function networkOf(ip: Ip, prefixLength: number): Cidr {
   const bytes = ip.toByteArray().map((byte, index) => {
     const kept = Math.min(8, Math.max(0, prefixLength - index * 8));
@@ -43,7 +42,6 @@ export function normalizeIp(text: string): string | null {
   return ip && formatIp(ip);
 }
 
-/** Longest first: /32 … /0, or /128 … /0. */
 export function coveringPrefixes(ip: Ip): Cidr[] {
   const bits = bitsOf(ip);
   return Array.from({ length: bits + 1 }, (_, index) => networkOf(ip, bits - index));

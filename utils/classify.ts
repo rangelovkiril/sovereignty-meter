@@ -1,18 +1,13 @@
-// Classification relative to the selected region: one field per axis, so a
-// future axis (e.g. `entity`) is one more field.
-
 export type Region = 'eu27' | 'eea' | 'eea-ch';
 export const DEFAULT_REGION: Region = 'eu27';
 
-/** Local addresses never get here: they are counted on their own. */
 export type Verdict = 'in' | 'out' | 'unknown';
 
 export interface Classification {
-  jurisdiction: Verdict; // registration country of the origin AS(es)
-  location: Verdict; // where the server is (anycast distorts it)
+  jurisdiction: Verdict;
+  location: Verdict;
 }
 
-// ISO 3166-1 alpha-2, as RIPEstat reports them (Greece is GR, not EL).
 const EU27 = [
   'AT', 'BE', 'BG', 'CY', 'CZ', 'DE', 'DK', 'EE', 'ES', 'FI', 'FR', 'GR', 'HR', 'HU',
   'IE', 'IT', 'LT', 'LU', 'LV', 'MT', 'NL', 'PL', 'PT', 'RO', 'SE', 'SI', 'SK',
@@ -25,17 +20,15 @@ export const REGIONS: Readonly<Record<Region, ReadonlySet<string>>> = {
   'eea-ch': new Set([...EU27, ...EEA_EXTRA, 'CH']),
 };
 
-// RIR statistics use EU (Europe as a whole) and AP (Asia-Pacific); ZZ is
-// unknown. None says whose law applies, so: unknown, never outside.
+// RIR codes for Europe as a whole, Asia-Pacific, unknown: they don't say whose law applies.
 const NOT_A_COUNTRY: ReadonlySet<string> = new Set(['EU', 'AP', 'ZZ']);
 
 export function classifyCountry(country: string | null, region: Region): Verdict {
   const code = country?.trim().toUpperCase() ?? '';
-  if (!/^[A-Z]{2}$/.test(code) || NOT_A_COUNTRY.has(code)) return 'unknown'; // incl. MaxMind's "?"
+  if (!/^[A-Z]{2}$/.test(code) || NOT_A_COUNTRY.has(code)) return 'unknown';
   return REGIONS[region].has(code) ? 'in' : 'out';
 }
 
-/** Several origin ASes: agreed side of the border, or unknown. */
 export function classifyJurisdiction(countries: readonly (string | null)[], region: Region): Verdict {
   const verdicts = [...new Set(countries.map((country) => classifyCountry(country, region)))];
   return verdicts.length === 1 && verdicts[0] !== undefined ? verdicts[0] : 'unknown';

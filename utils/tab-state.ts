@@ -1,19 +1,15 @@
-// What one tab requested since its last top-level navigation. Pure.
-
 import { isCount, isRecord } from './guards.ts';
 import { formatIp, parseIp, type Ip } from './ip.ts';
 
-// Maps wherever a key is a host: hosts come from the web, and a host named
-// "__proto__" must not reach Object.prototype.
+// Maps, not objects, keyed by host: a host named "__proto__" must not reach Object.prototype.
 export interface TabState {
   pageHost: string;
   startedAt: number;
-  requests: Map<string, Map<string, number>>; // host → server IP → count
-  noIp: Map<string, number>; // host → count without a server IP
+  requests: Map<string, Map<string, number>>;
+  noIp: Map<string, number>;
   errorCount: number;
 }
 
-/** JSON form for storage.session. */
 export interface StoredTabState {
   pageHost: string;
   startedAt: number;
@@ -36,7 +32,7 @@ export function newTabState(pageUrl: string, now: number): TabState {
 
 const increment = (counts: Map<string, number>, key: string) => counts.set(key, (counts.get(key) ?? 0) + 1);
 
-/** `ip` is unknown: the types say string or missing, but Firefox sends null for cached responses. */
+// `ip` is unknown: the types promise string | undefined, but Firefox sends null for cached responses.
 export function recordCompleted(state: TabState, url: string, ip: unknown): Ip | null {
   const host = hostOf(url);
   const serverIp = typeof ip === 'string' ? parseIp(ip) : null;
@@ -53,7 +49,6 @@ export function recordError(state: TabState): void {
   state.errorCount++;
 }
 
-/** Each server IP once, parsed back from the canonical keys. */
 export const serverIps = (state: TabState): Ip[] =>
   [...new Set(state.requests.values().flatMap((byIp) => byIp.keys()))].map(parseIp).filter((ip) => ip !== null);
 
@@ -76,7 +71,6 @@ const isRequestRow = (row: unknown): row is [string, string, number] =>
 const isNoIpRow = (row: unknown): row is [string, number] =>
   Array.isArray(row) && row.length === 2 && typeof row[0] === 'string' && isCount(row[1]);
 
-/** null if storage held something else. */
 export function fromStored(value: unknown): TabState | null {
   if (!isRecord(value)) return null;
   const { pageHost, startedAt, requests, noIp, errorCount } = value;

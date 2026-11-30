@@ -1,6 +1,3 @@
-// The view behind the gear. The region goes to storage.sync; the background
-// sees the change and sends a recalculated report over the port.
-
 import { logError } from '../../utils/log.ts';
 import type { PopupMessage } from '../../utils/messages.ts';
 import { isRegion } from '../../utils/settings.ts';
@@ -14,7 +11,7 @@ export function setupSettings(send: (message: PopupMessage) => void): void {
   if (gear === null || view === null || !(clear instanceof HTMLButtonElement)) return;
 
   gear.addEventListener('click', () => {
-    const open = view.hidden !== false; // `hidden` may also be "until-found"
+    const open = view.hidden !== false;
     view.hidden = !open;
     document.body.classList.toggle('settings-open', open);
     gear.setAttribute('aria-expanded', String(open));

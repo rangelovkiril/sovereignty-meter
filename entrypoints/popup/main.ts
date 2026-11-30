@@ -1,5 +1,3 @@
-// Find the active tab, open the port, watch that tab's report.
-
 import { browser, type Browser } from 'wxt/browser';
 
 import { POPUP_RECONNECT_DELAY_MS } from '../../utils/config.ts';
@@ -12,7 +10,6 @@ let port: Browser.runtime.Port | null = null;
 
 const send = (message: PopupMessage) => port?.postMessage(message);
 
-/** Empty on browser pages: without `tabs` their URL is hidden from us. */
 const hostOf = (url: string | undefined) => (url !== undefined && URL.canParse(url) ? new URL(url).hostname : '');
 
 function connect(tabId: number, host: string): void {
@@ -25,7 +22,6 @@ function connect(tabId: number, host: string): void {
     else renderUnsupported(message.reason, host);
   });
 
-  // Chrome stopped the service worker: connecting again wakes it up.
   current.onDisconnect.addListener(() => {
     port = null;
     setTimeout(() => connect(tabId, host), POPUP_RECONNECT_DELAY_MS);
@@ -41,7 +37,7 @@ function listenForActions(tabId: number): void {
       markActionBusy('Retrying…');
       send({ type: 'lookup:retry' });
     } else if (button.dataset.action === 'reload') {
-      markActionBusy('Reloading…'); // the new page's report arrives over the port
+      markActionBusy('Reloading…');
       browser.tabs.reload(tabId).catch(logError);
     }
   });
@@ -49,7 +45,7 @@ function listenForActions(tabId: number): void {
 
 async function start(): Promise<void> {
   setupSettings(send);
-  const [tab] = await browser.tabs.query({ active: true, currentWindow: true }); // id needs no `tabs`
+  const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
   if (tab?.id === undefined) {
     renderUnsupported('restricted-url', '');
     return;
