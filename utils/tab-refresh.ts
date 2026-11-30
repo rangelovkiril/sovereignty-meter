@@ -5,10 +5,10 @@ import { browser } from 'wxt/browser';
 
 import type { TabReport } from './aggregate.ts';
 import { badgeFor } from './badge.ts';
+import { REFRESH_THROTTLE_MS } from './config.ts';
 import { publishReport } from './popup-port.ts';
 import { getReport } from './report.ts';
 
-const THROTTLE_MS = 1000;
 
 /**
  * Chrome MV3 calls it `action`, Firefox MV2 `browserAction`. Only the three
@@ -27,7 +27,7 @@ const timers = new Map<number, ReturnType<typeof setTimeout>>();
 const updateAgain = new Set<number>();
 
 /**
- * Refreshes the tab now, then at most once per THROTTLE_MS: changes in
+ * Refreshes the tab now, then at most once per REFRESH_THROTTLE_MS: changes in
  * between are folded into one more refresh when the time is up.
  */
 export function scheduleRefresh(tabId: number): void {
@@ -41,7 +41,7 @@ export function scheduleRefresh(tabId: number): void {
     setTimeout(() => {
       timers.delete(tabId);
       if (updateAgain.delete(tabId)) scheduleRefresh(tabId);
-    }, THROTTLE_MS),
+    }, REFRESH_THROTTLE_MS),
   );
 }
 

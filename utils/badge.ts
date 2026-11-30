@@ -2,6 +2,7 @@
 // background applies it with the action API (badge-updater.ts).
 
 import type { TabReport } from './aggregate.ts';
+import { FOG_THRESHOLD } from './config.ts';
 
 export interface Badge {
   text: string;
@@ -15,8 +16,6 @@ const INK = '#1F2D33';
 const MUTED = '#4E5E66'; // looking up, fog
 const WHITE = '#FFFFFF';
 
-/** At least this share of public requests failed to resolve → fog. */
-export const FOG_THRESHOLD = 0.5;
 
 /** Requests to public servers: everything with an IP except local ones. */
 export function publicRequests(report: TabReport): number {

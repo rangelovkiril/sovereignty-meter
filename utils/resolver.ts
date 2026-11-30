@@ -17,6 +17,7 @@ import {
   removeErrors,
   type Caches,
 } from './cache.ts';
+import { CACHE } from './config.ts';
 import { hostPrefix, isPrivate, parseIp, type Ip } from './ip.ts';
 import {
   fetchGeo,
@@ -26,7 +27,6 @@ import {
   RipestatError,
 } from './ripestat.ts';
 
-const SAVE_DELAY_MS = 2000;
 const STORAGE_KEYS = { prefix: 'prefixCache', geo: 'geoCache', asn: 'asnCache' } as const;
 
 // --- Caches in memory ↔ storage.local --------------------------------------------
@@ -47,7 +47,7 @@ function loadCaches(): Promise<Caches> {
 }
 
 function scheduleSave(): void {
-  saveTimer ??= setTimeout(() => void save(), SAVE_DELAY_MS);
+  saveTimer ??= setTimeout(() => void save(), CACHE.saveDelayMs);
 }
 
 async function save(): Promise<void> {

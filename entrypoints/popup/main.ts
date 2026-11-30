@@ -3,11 +3,11 @@
 
 import { browser, type Browser } from 'wxt/browser';
 
+import { POPUP_RECONNECT_DELAY_MS } from '../../utils/config.ts';
 import { isBackgroundMessage, PORT_NAME, type PopupMessage } from '../../utils/messages.ts';
 import { markActionBusy, renderReport, renderUnsupported } from './render.ts';
 import { setupSettings } from './settings.ts';
 
-const RECONNECT_DELAY_MS = 500;
 
 /** The open port; replaced when we reconnect. */
 let port: Browser.runtime.Port | null = null;
@@ -40,7 +40,7 @@ function connect(tabId: number, host: string): void {
   // next connect wakes it up. When the popup itself closes, this code is gone.
   current.onDisconnect.addListener(() => {
     port = null;
-    setTimeout(() => connect(tabId, host), RECONNECT_DELAY_MS);
+    setTimeout(() => connect(tabId, host), POPUP_RECONNECT_DELAY_MS);
   });
 
   send({ type: 'report:watch', tabId });

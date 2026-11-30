@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 
 import {
   cachedIpInfo,
-  ERROR_TTL_MS,
   isAsnEntry,
   isFresh,
   isGeoEntry,
@@ -13,11 +12,11 @@ import {
   type Caches,
   lookupAsn,
   lookupPrefix,
-  OK_TTL_MS,
   prune,
   type AsnEntry,
   type PrefixEntry,
 } from '../utils/cache.ts';
+import { CACHE } from '../utils/config.ts';
 import { parseIp, type Ip } from '../utils/ip.ts';
 
 const NOW = 1_800_000_000_000;
@@ -32,10 +31,10 @@ const ok = (originAsns: number[], age = 0): PrefixEntry => ({ status: 'ok', fetc
 const failed = (age = 0): PrefixEntry => ({ status: 'error', fetchedAt: NOW - age, originAsns: [] });
 
 test('freshness: 7 days for answers, 10 minutes for failures', () => {
-  assert.ok(isFresh(ok([1], OK_TTL_MS - 1), NOW));
-  assert.ok(!isFresh(ok([1], OK_TTL_MS), NOW));
-  assert.ok(isFresh(failed(ERROR_TTL_MS - 1), NOW));
-  assert.ok(!isFresh(failed(ERROR_TTL_MS), NOW));
+  assert.ok(isFresh(ok([1], CACHE.okTtlMs - 1), NOW));
+  assert.ok(!isFresh(ok([1], CACHE.okTtlMs), NOW));
+  assert.ok(isFresh(failed(CACHE.errorTtlMs - 1), NOW));
+  assert.ok(!isFresh(failed(CACHE.errorTtlMs), NOW));
 });
 
 test('the longest matching prefix wins', () => {
@@ -47,7 +46,7 @@ test('the longest matching prefix wins', () => {
 });
 
 test('expired entries are ignored, a shorter fresh one still matches', () => {
-  const cache = { '1.1.1.0/24': ok([1], OK_TTL_MS + 1), '1.1.0.0/16': ok([2]) };
+  const cache = { '1.1.1.0/24': ok([1], CACHE.okTtlMs + 1), '1.1.0.0/16': ok([2]) };
   const result = lookupPrefix(cache, ip('1.1.1.1'), NOW);
   assert.equal(result.kind === 'hit' && result.key, '1.1.0.0/16');
 });
@@ -55,7 +54,7 @@ test('expired entries are ignored, a shorter fresh one still matches', () => {
 test('negative cache: a recent failure stops new lookups, then expires', () => {
   const cache = { '9.9.9.9/32': failed(60_000) };
   assert.equal(lookupPrefix(cache, ip('9.9.9.9'), NOW).kind, 'failed');
-  assert.equal(lookupPrefix(cache, ip('9.9.9.9'), NOW + ERROR_TTL_MS).kind, 'miss');
+  assert.equal(lookupPrefix(cache, ip('9.9.9.9'), NOW + CACHE.errorTtlMs).kind, 'miss');
   // The failure is for that one address only.
   assert.equal(lookupPrefix(cache, ip('9.9.9.10'), NOW).kind, 'miss');
 });
@@ -81,7 +80,7 @@ test('ASN cache: hit, failed, miss', () => {
   };
   assert.deepEqual(lookupAsn(cache, 8866, NOW), { kind: 'hit', key: '8866', entry });
   assert.equal(lookupAsn(cache, 64500, NOW).kind, 'failed');
-  assert.equal(lookupAsn(cache, 64500, NOW + ERROR_TTL_MS).kind, 'miss');
+  assert.equal(lookupAsn(cache, 64500, NOW + CACHE.errorTtlMs).kind, 'miss');
   assert.equal(lookupAsn(cache, 1, NOW).kind, 'miss');
 });
 
@@ -90,8 +89,8 @@ test('prune drops expired entries, then the oldest beyond the cap', () => {
     'a/1': ok([1], 3000),
     'b/1': ok([1], 1000),
     'c/1': ok([1], 2000),
-    'd/1': failed(ERROR_TTL_MS), // expired
-    'e/1': ok([1], OK_TTL_MS), // expired
+    'd/1': failed(CACHE.errorTtlMs), // expired
+    'e/1': ok([1], CACHE.okTtlMs), // expired
   };
   prune(cache, NOW, 2);
   assert.deepEqual(Object.keys(cache).sort(), ['b/1', 'c/1']);

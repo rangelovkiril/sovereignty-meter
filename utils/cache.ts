@@ -4,12 +4,10 @@
 // so time is easy to control in tests.
 
 import type { AsnInfo, IpInfo } from './aggregate.ts';
+import { CACHE } from './config.ts';
 import { isRecord, isStringOrNull } from './guards.ts';
 import { coveringPrefixes, isPrivate, parseIp, type Ip } from './ip.ts';
 
-export const OK_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
-export const ERROR_TTL_MS = 10 * 60 * 1000; // 10 minutes: negative cache
-export const MAX_ENTRIES = 5000; // per cache
 
 export interface CacheEntry {
   fetchedAt: number; // Date.now() when the answer arrived
@@ -38,7 +36,7 @@ export type Lookup<T> =
   | { kind: 'miss' }; // nothing usable: ask RIPEstat
 
 export function isFresh(entry: CacheEntry, now: number): boolean {
-  const ttl = entry.status === 'ok' ? OK_TTL_MS : ERROR_TTL_MS;
+  const ttl = entry.status === 'ok' ? CACHE.okTtlMs : CACHE.errorTtlMs;
   return now - entry.fetchedAt < ttl;
 }
 
@@ -81,7 +79,7 @@ export function lookupAsn(
 export function prune<T extends CacheEntry>(
   cache: Record<string, T>,
   now: number,
-  max: number = MAX_ENTRIES,
+  max: number = CACHE.maxEntries,
 ): void {
   for (const [key, entry] of Object.entries(cache)) {
     if (!isFresh(entry, now)) delete cache[key];

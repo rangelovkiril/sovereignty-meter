@@ -5,6 +5,7 @@
 // y 19.75) and placed with translate + scale.
 
 import type { OperatorRow } from './aggregate.ts';
+import { HARBOUR } from './config.ts';
 import type { OperatorClass } from './operators.ts';
 
 export type ShipKind = 'lng' | 'feeder' | 'coaster' | 'tug';
@@ -29,13 +30,11 @@ const SHAPE: Readonly<Record<ShipKind, { left: number; right: number; flagTop: n
 const SHIP_CENTRE = 18; // units: every ship is centred in its 36-unit box
 const WATERLINE = 19.75; // units
 
-const MAX_MOORED = 5;
 const HARBOUR_LEFT = 8; // px: the moored row spans from here …
 const HARBOUR_RIGHT = 296; // … to just before the rock
 const HARBOUR_WATERLINE = 121.4; // px, as in the mock-up (74 + 19.75 × 2.4)
 const WATERLINE_SHIFT = [-2.5, 2.5, -1, 3.5, -2]; // px, so the row breathes
 const WIDEST_HULL = 22; // units (the LNG carrier)
-const MAX_SCALE = 4;
 
 const SCENE_HEIGHT = 136;
 
@@ -86,12 +85,12 @@ export function paintFor(asn: number, operatorClass: OperatorClass): readonly [s
 /**
  * px per unit for `count` moored ships, the same for all of them. Five ships
  * use the Brand book's 2.4; fewer get bigger, as long as the widest hull
- * still leaves a gap in its slot, up to MAX_SCALE.
+ * still leaves a gap in its slot, up to HARBOUR.maxScale.
  */
 export function harbourScale(count: number): number {
-  if (count >= MAX_MOORED) return 2.4;
+  if (count >= HARBOUR.maxShips) return 2.4;
   const slot = (HARBOUR_RIGHT - HARBOUR_LEFT) / Math.max(count, 1);
-  return Math.min(MAX_SCALE, (slot - 6) / WIDEST_HULL);
+  return Math.min(HARBOUR.maxScale, (slot - 6) / WIDEST_HULL);
 }
 
 function place(row: OperatorRow, centre: number, y: number, scale: number): ShipPlacement {
@@ -139,7 +138,7 @@ function place(row: OperatorRow, centre: number, y: number, scale: number): Ship
  * small on the horizon; that hid the biggest operator of most pages.)
  */
 export function harbourLayout(operators: readonly OperatorRow[]): HarbourLayout {
-  const moored = operators.slice(0, MAX_MOORED);
+  const moored = operators.slice(0, HARBOUR.maxShips);
   const scale = harbourScale(moored.length);
   const slot = (HARBOUR_RIGHT - HARBOUR_LEFT) / Math.max(moored.length, 1);
   const ships = moored.map((row, index) => {

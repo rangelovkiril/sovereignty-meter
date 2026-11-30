@@ -4,6 +4,7 @@
 
 import { browser } from 'wxt/browser';
 
+import { TAB_STATE_SAVE_DELAY_MS } from './config.ts';
 import {
   fromStored,
   newTabState,
@@ -13,7 +14,6 @@ import {
   type TabState,
 } from './tab-state.ts';
 
-const SAVE_DELAY_MS = 500;
 
 /** Memory cache. null = storage has nothing for this tab (we checked). */
 const tabs = new Map<number, TabState | null>();
@@ -83,7 +83,7 @@ export async function removeTab(tabId: number): Promise<void> {
 
 function markDirty(tabId: number): void {
   dirty.add(tabId);
-  saveTimer ??= setTimeout(() => void flush(), SAVE_DELAY_MS);
+  saveTimer ??= setTimeout(() => void flush(), TAB_STATE_SAVE_DELAY_MS);
 }
 
 /** Writes all changed tabs in one storage call. */

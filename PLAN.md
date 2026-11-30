@@ -303,6 +303,7 @@ sovereignty-meter/
 │  ├─ badge.ts       # TabReport → badge text/colours (pure)
 │  ├─ tab-refresh.ts # throttled: report → badge + open popup
 │  ├─ popup-port.ts  # port: who watches which tab, retry, cache clear
+│  ├─ config.ts      # tunables: timeouts, TTLs, limits, throttles, fog, harbour
 │  ├─ guards.ts      # shared type guards
 │  ├─ format.ts      # popup text: percentages, labels, flag paths (pure)
 │  ├─ harbour.ts     # scene layout: which ships, where, paint, flags (pure)

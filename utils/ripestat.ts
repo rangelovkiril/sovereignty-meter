@@ -5,15 +5,12 @@
 // flight (RIPEstat allows 8 per IP); identical requests in flight are shared;
 // timeout and backoff on errors; every response is validated before use.
 
+import { RIPESTAT } from './config.ts';
 import { isRecord } from './guards.ts';
 import { cidrContains, formatCidr, hostPrefix, parseCidr, parseIp } from './ip.ts';
 
 const BASE_URL = 'https://stat.ripe.net/data';
 const SOURCEAPP = 'sovereignty-meter';
-const MAX_CONCURRENT = 4;
-const TIMEOUT_MS = 8000;
-const MAX_RETRIES = 2; // on 429 and 5xx, after 1 s and 2 s
-const BACKOFF_MS = 1000;
 
 // --- Results ----------------------------------------------------------------
 
@@ -90,7 +87,7 @@ export function createLimiter(max: number) {
   };
 }
 
-const limit = createLimiter(MAX_CONCURRENT);
+const limit = createLimiter(RIPESTAT.maxConcurrent);
 
 /** Requests in flight by URL: a second caller gets the same promise. */
 const inFlight = new Map<string, Promise<Record<string, unknown>>>();
@@ -113,9 +110,9 @@ async function requestWithRetry(url: URL): Promise<Record<string, unknown>> {
   for (let retry = 0; ; retry++) {
     const { status, body } = await limit(() => attempt(url));
     const retryable = status === 429 || status >= 500;
-    if (retryable && retry < MAX_RETRIES) {
+    if (retryable && retry < RIPESTAT.maxRetries) {
       // Wait outside the limiter, so other requests can use the slot.
-      await sleep(BACKOFF_MS * 2 ** retry);
+      await sleep(RIPESTAT.backoffMs * 2 ** retry);
       continue;
     }
     if (status !== 200) throw new RipestatError('http', `HTTP ${status} for ${url.pathname}`);
@@ -126,14 +123,14 @@ async function requestWithRetry(url: URL): Promise<Record<string, unknown>> {
 /** One HTTP request. The timeout covers reading the body too. */
 async function attempt(url: URL): Promise<{ status: number; body: unknown }> {
   try {
-    const response = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+    const response = await fetch(url, { signal: AbortSignal.timeout(RIPESTAT.timeoutMs) });
     // Error pages may not be JSON; the status code is all we need from them.
     if (!response.ok) return { status: response.status, body: null };
     const body: unknown = await response.json();
     return { status: response.status, body };
   } catch (error) {
     if (error instanceof DOMException && error.name === 'TimeoutError') {
-      throw new RipestatError('timeout', `no answer within ${TIMEOUT_MS} ms`);
+      throw new RipestatError('timeout', `no answer within ${RIPESTAT.timeoutMs} ms`);
     }
     if (error instanceof SyntaxError) {
       throw new RipestatError('invalid', 'response is not JSON');
