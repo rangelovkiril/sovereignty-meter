@@ -1,13 +1,13 @@
 import { browser, type Browser } from 'wxt/browser';
 
-import type { TabReport } from './aggregate.ts';
-import { isPresent } from './guards.ts';
-import { logError } from './log.ts';
-import { isPopupMessage, PORT_NAME, unsupportedReason, type BackgroundMessage, type PopupMessage } from './messages.ts';
-import { getReport } from './report.ts';
-import { clearCaches, resolve, retryFailed } from './resolver.ts';
-import { serverIps } from './tab-state.ts';
-import { getTabState, trackedTabIds } from './tab-store.ts';
+import type { TabReport } from '#/utils/rules/aggregate.ts';
+import { isPresent } from '#/utils/guards.ts';
+import { logError } from '#/utils/log.ts';
+import { isPopupMessage, PORT_NAME, unsupportedReason, type BackgroundMessage, type PopupMessage } from '#/utils/messages.ts';
+import { getReport } from '#/utils/tabs/report.ts';
+import { clearCaches, resolve, retryFailed } from '#/utils/lookup/resolver.ts';
+import { serverIps } from '#/utils/tabs/tab-state.ts';
+import { getTabState, trackedTabIds } from '#/utils/tabs/tab-store.ts';
 
 type Port = Browser.runtime.Port;
 

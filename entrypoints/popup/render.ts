@@ -1,7 +1,7 @@
-import type { OperatorRow, TabReport } from '../../utils/aggregate.ts';
-import { isFog } from '../../utils/badge.ts';
-import { flagPath, formatAsLine, formatRequests, formatShare, REGION_LABELS, REGION_SHORT } from '../../utils/format.ts';
-import type { UnsupportedReason } from '../../utils/messages.ts';
+import type { OperatorRow, TabReport } from '#/utils/rules/aggregate.ts';
+import { isFog } from '#/utils/ui/badge.ts';
+import { flagPath, formatAsLine, formatRequests, formatShare, REGION_LABELS, REGION_SHORT } from '#/utils/ui/format.ts';
+import type { UnsupportedReason } from '#/utils/messages.ts';
 import { byId, element } from './dom.ts';
 import { drawScene } from './scene.ts';
 

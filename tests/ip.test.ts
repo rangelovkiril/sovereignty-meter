@@ -12,7 +12,7 @@ import {
   parseIp,
   type Cidr,
   type Ip,
-} from '../utils/ip.ts';
+} from '#/utils/network/ip.ts';
 
 function ip(text: string): Ip {
   const parsed = parseIp(text);

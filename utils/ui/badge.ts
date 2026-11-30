@@ -1,5 +1,5 @@
-import type { TabReport } from './aggregate.ts';
-import { FOG_THRESHOLD } from './config.ts';
+import type { TabReport } from '#/utils/rules/aggregate.ts';
+import { FOG_THRESHOLD } from '#/utils/config.ts';
 
 export interface Badge {
   text: string;

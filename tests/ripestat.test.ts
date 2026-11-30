@@ -11,8 +11,8 @@ import {
   parseRegistrationCountry,
   RipestatError,
   unwrap,
-} from '../utils/ripestat.ts';
-import { parseIp, type Ip } from '../utils/ip.ts';
+} from '#/utils/network/ripestat.ts';
+import { parseIp, type Ip } from '#/utils/network/ip.ts';
 
 function ip(text: string): Ip {
   const parsed = parseIp(text);

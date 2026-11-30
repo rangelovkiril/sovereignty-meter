@@ -1,8 +1,8 @@
 import { browser, type Browser } from 'wxt/browser';
 
-import { POPUP_RECONNECT_DELAY_MS } from '../../utils/config.ts';
-import { logError } from '../../utils/log.ts';
-import { isBackgroundMessage, PORT_NAME, type PopupMessage } from '../../utils/messages.ts';
+import { POPUP_RECONNECT_DELAY_MS } from '#/utils/config.ts';
+import { logError } from '#/utils/log.ts';
+import { isBackgroundMessage, PORT_NAME, type PopupMessage } from '#/utils/messages.ts';
 import { markActionBusy, renderReport, renderUnsupported } from './render.ts';
 import { setupSettings } from './settings.ts';
 

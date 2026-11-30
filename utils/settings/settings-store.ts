@@ -1,7 +1,7 @@
 import { browser } from 'wxt/browser';
 
-import type { Region } from './classify.ts';
-import { parseSettings, SETTINGS_KEY, type Settings } from './settings.ts';
+import type { Region } from '#/utils/rules/classify.ts';
+import { parseSettings, SETTINGS_KEY, type Settings } from '#/utils/settings/settings.ts';
 
 let current: Promise<Settings> | undefined;
 

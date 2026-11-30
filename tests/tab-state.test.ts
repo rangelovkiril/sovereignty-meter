@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { formatIp } from '../utils/ip.ts';
-import { fromStored, newTabState, recordCompleted, recordError, serverIps, toStored } from '../utils/tab-state.ts';
+import { formatIp } from '#/utils/network/ip.ts';
+import { fromStored, newTabState, recordCompleted, recordError, serverIps, toStored } from '#/utils/tabs/tab-state.ts';
 
 const NOW = 1_800_000_000_000;
 

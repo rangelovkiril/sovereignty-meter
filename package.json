@@ -4,6 +4,9 @@
   "description": "Shows under whose jurisdiction the infrastructure serving the current page is.",
   "private": true,
   "type": "module",
+  "imports": {
+    "#/*": "./*"
+  },
   "scripts": {
     "dev": "wxt",
     "dev:firefox": "wxt -b firefox",

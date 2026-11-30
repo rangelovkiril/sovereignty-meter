@@ -1,5 +1,5 @@
-import type { TabReport } from './aggregate.ts';
-import { isRecord } from './guards.ts';
+import type { TabReport } from '#/utils/rules/aggregate.ts';
+import { isRecord } from '#/utils/guards.ts';
 
 export const PORT_NAME = 'report';
 

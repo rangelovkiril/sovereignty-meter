@@ -1,6 +1,6 @@
 import { browser } from 'wxt/browser';
 
-import type { IpInfo } from './aggregate.ts';
+import type { IpInfo } from '#/utils/rules/aggregate.ts';
 import {
   cachedIpInfo,
   isAsnEntry,
@@ -12,11 +12,11 @@ import {
   readCache,
   withoutErrors,
   type Caches,
-} from './cache.ts';
-import { CACHE } from './config.ts';
-import { shareInFlight } from './in-flight.ts';
-import { formatCidr, formatIp, hostPrefix, isPrivate, type Ip } from './ip.ts';
-import { fetchGeo, fetchHolder, fetchNetworkInfo, fetchRegistrationCountry, RipestatError } from './ripestat.ts';
+} from '#/utils/lookup/cache.ts';
+import { CACHE } from '#/utils/config.ts';
+import { shareInFlight } from '#/utils/network/in-flight.ts';
+import { formatCidr, formatIp, hostPrefix, isPrivate, type Ip } from '#/utils/network/ip.ts';
+import { fetchGeo, fetchHolder, fetchNetworkInfo, fetchRegistrationCountry, RipestatError } from '#/utils/network/ripestat.ts';
 
 const STORAGE_KEYS = { prefix: 'prefixCache', geo: 'geoCache', asn: 'asnCache' } as const;
 

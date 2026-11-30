@@ -1,5 +1,5 @@
-import type { Region } from './classify.ts';
-import type { OperatorClass } from './operators.ts';
+import type { Region } from '#/utils/rules/classify.ts';
+import type { OperatorClass } from '#/utils/rules/operators.ts';
 
 export const formatShare = (share: number | null) => (share === null ? '–' : `${Math.round(share * 100)}%`);
 

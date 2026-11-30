@@ -1,9 +1,9 @@
 import { browser } from 'wxt/browser';
 
-import { TAB_STATE_SAVE_DELAY_MS } from './config.ts';
-import { shareInFlight } from './in-flight.ts';
-import type { Ip } from './ip.ts';
-import { fromStored, newTabState, recordCompleted, recordError, toStored, type TabState } from './tab-state.ts';
+import { TAB_STATE_SAVE_DELAY_MS } from '#/utils/config.ts';
+import { shareInFlight } from '#/utils/network/in-flight.ts';
+import type { Ip } from '#/utils/network/ip.ts';
+import { fromStored, newTabState, recordCompleted, recordError, toStored, type TabState } from '#/utils/tabs/tab-state.ts';
 
 const tabs = new Map<number, TabState | null>();
 const loading = new Map<number, Promise<TabState | null>>();

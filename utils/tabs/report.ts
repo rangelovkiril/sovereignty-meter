@@ -1,9 +1,9 @@
-import { aggregate, type TabReport } from './aggregate.ts';
-import { ipInfoLookup } from './resolver.ts';
-import { getSettings } from './settings-store.ts';
-import { formatIp } from './ip.ts';
-import { serverIps } from './tab-state.ts';
-import { getTabState } from './tab-store.ts';
+import { aggregate, type TabReport } from '#/utils/rules/aggregate.ts';
+import { ipInfoLookup } from '#/utils/lookup/resolver.ts';
+import { getSettings } from '#/utils/settings/settings-store.ts';
+import { formatIp } from '#/utils/network/ip.ts';
+import { serverIps } from '#/utils/tabs/tab-state.ts';
+import { getTabState } from '#/utils/tabs/tab-store.ts';
 
 export async function getReport(tabId: number): Promise<TabReport | null> {
   const [state, infoOf, settings] = await Promise.all([getTabState(tabId), ipInfoLookup(), getSettings()]);

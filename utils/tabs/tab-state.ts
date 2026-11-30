@@ -1,5 +1,5 @@
-import { isCount, isPresent, isRecord } from './guards.ts';
-import { formatIp, parseIp, type Ip } from './ip.ts';
+import { isCount, isPresent, isRecord } from '#/utils/guards.ts';
+import { formatIp, parseIp, type Ip } from '#/utils/network/ip.ts';
 
 // Maps, not objects, keyed by host: a host named "__proto__" must not reach Object.prototype.
 export interface TabState {

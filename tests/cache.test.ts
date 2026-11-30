@@ -15,9 +15,9 @@ import {
   prune,
   type AsnEntry,
   type PrefixEntry,
-} from '../utils/cache.ts';
-import { CACHE } from '../utils/config.ts';
-import { parseIp, type Ip } from '../utils/ip.ts';
+} from '#/utils/lookup/cache.ts';
+import { CACHE } from '#/utils/config.ts';
+import { parseIp, type Ip } from '#/utils/network/ip.ts';
 
 const NOW = 1_800_000_000_000;
 

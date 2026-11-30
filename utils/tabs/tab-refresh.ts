@@ -1,11 +1,11 @@
 import { browser } from 'wxt/browser';
 
-import type { TabReport } from './aggregate.ts';
-import { badgeFor } from './badge.ts';
-import { REFRESH_THROTTLE_MS } from './config.ts';
-import { logError } from './log.ts';
-import { publishReport } from './popup-port.ts';
-import { getReport } from './report.ts';
+import type { TabReport } from '#/utils/rules/aggregate.ts';
+import { badgeFor } from '#/utils/ui/badge.ts';
+import { REFRESH_THROTTLE_MS } from '#/utils/config.ts';
+import { logError } from '#/utils/log.ts';
+import { publishReport } from '#/utils/tabs/popup-port.ts';
+import { getReport } from '#/utils/tabs/report.ts';
 
 interface BadgeApi {
   setBadgeText(details: { tabId: number; text: string }): unknown;

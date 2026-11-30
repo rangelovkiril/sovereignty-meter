@@ -1,6 +1,6 @@
-import type { OperatorRow } from './aggregate.ts';
-import { HARBOUR } from './config.ts';
-import type { OperatorClass } from './operators.ts';
+import type { OperatorRow } from '#/utils/rules/aggregate.ts';
+import { HARBOUR } from '#/utils/config.ts';
+import type { OperatorClass } from '#/utils/rules/operators.ts';
 
 export type ShipKind = 'lng' | 'feeder' | 'coaster' | 'tug';
 

@@ -1,7 +1,7 @@
-import { RIPESTAT } from './config.ts';
-import { isPresent, isRecord } from './guards.ts';
-import { shareInFlight } from './in-flight.ts';
-import { cidrContains, formatCidr, formatIp, hostPrefix, parseCidr, type Ip } from './ip.ts';
+import { RIPESTAT } from '#/utils/config.ts';
+import { isPresent, isRecord } from '#/utils/guards.ts';
+import { shareInFlight } from '#/utils/network/in-flight.ts';
+import { cidrContains, formatCidr, formatIp, hostPrefix, parseCidr, type Ip } from '#/utils/network/ip.ts';
 
 const BASE_URL = 'https://stat.ripe.net/data';
 const SOURCEAPP = 'sovereignty-meter';

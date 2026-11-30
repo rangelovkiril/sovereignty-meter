@@ -1,5 +1,5 @@
-import { DEFAULT_REGION, REGIONS, type Region } from './classify.ts';
-import { isRecord } from './guards.ts';
+import { DEFAULT_REGION, REGIONS, type Region } from '#/utils/rules/classify.ts';
+import { isRecord } from '#/utils/guards.ts';
 
 export const SETTINGS_KEY = 'settings';
 

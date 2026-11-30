@@ -1,6 +1,6 @@
-import type { OperatorRow } from '../../utils/aggregate.ts';
-import { flagPath } from '../../utils/format.ts';
-import { harbourLayout, type ShipPlacement } from '../../utils/harbour.ts';
+import type { OperatorRow } from '#/utils/rules/aggregate.ts';
+import { flagPath } from '#/utils/ui/format.ts';
+import { harbourLayout, type ShipPlacement } from '#/utils/ui/harbour.ts';
 import { byId, svg } from './dom.ts';
 
 function ship(placement: ShipPlacement): SVGElement {

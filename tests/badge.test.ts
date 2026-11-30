@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import type { TabReport } from '../utils/aggregate.ts';
-import { badgeFor } from '../utils/badge.ts';
+import type { TabReport } from '#/utils/rules/aggregate.ts';
+import { badgeFor } from '#/utils/ui/badge.ts';
 
 function report(partial: Partial<TabReport>): TabReport {
   return {

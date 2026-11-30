@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { classify, classifyCountry, classifyJurisdiction, REGIONS } from '../utils/classify.ts';
+import { classify, classifyCountry, classifyJurisdiction, REGIONS } from '#/utils/rules/classify.ts';
 
 test('regions have the right members', () => {
   assert.equal(REGIONS.eu27.size, 27);

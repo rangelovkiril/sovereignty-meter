@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { holderName, operatorClass } from '../utils/operators.ts';
+import { holderName, operatorClass } from '#/utils/rules/operators.ts';
 
 test('known ASNs get their class, everything else is other', () => {
   assert.equal(operatorClass(16509), 'hyperscaler');

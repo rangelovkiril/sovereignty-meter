@@ -1,12 +1,12 @@
 import { browser } from 'wxt/browser';
 import { defineBackground } from 'wxt/utils/define-background';
 
-import { logError } from '../utils/log.ts';
-import { acceptPort } from '../utils/popup-port.ts';
-import { onResolved, resolve } from '../utils/resolver.ts';
-import { watchSettings } from '../utils/settings-store.ts';
-import { forgetTab, scheduleRefresh } from '../utils/tab-refresh.ts';
-import { addCompleted, addError, removeTab, startPage, trackedTabIds } from '../utils/tab-store.ts';
+import { logError } from '#/utils/log.ts';
+import { acceptPort } from '#/utils/tabs/popup-port.ts';
+import { onResolved, resolve } from '#/utils/lookup/resolver.ts';
+import { watchSettings } from '#/utils/settings/settings-store.ts';
+import { forgetTab, scheduleRefresh } from '#/utils/tabs/tab-refresh.ts';
+import { addCompleted, addError, removeTab, startPage, trackedTabIds } from '#/utils/tabs/tab-store.ts';
 
 const refreshAll = () => trackedTabIds().forEach((tabId) => scheduleRefresh(tabId));
 

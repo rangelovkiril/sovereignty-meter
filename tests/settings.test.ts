@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { DEFAULT_SETTINGS, isRegion, parseSettings } from '../utils/settings.ts';
+import { DEFAULT_SETTINGS, isRegion, parseSettings } from '#/utils/settings/settings.ts';
 
 test('valid settings are kept', () => {
   assert.deepEqual(parseSettings({ version: 1, region: 'eea' }), { version: 1, region: 'eea' });

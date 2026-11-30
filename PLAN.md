@@ -290,30 +290,14 @@ sovereignty-meter/
 ├─ entrypoints/
 │  ├─ background.ts
 │  └─ popup/  index.html  main.ts  render.ts  scene.ts  settings.ts  dom.ts  style.css  fonts.css
-├─ utils/
-│  ├─ ip.ts          # parse, normalise, isPrivate, cidrContains
-│  ├─ ripestat.ts    # client, guards, queue
-│  ├─ cache.ts       # prefix LPM + ASN cache, TTL, eviction
-│  ├─ classify.ts    # region lists, classification
-│  ├─ operators.ts   # curated ASN → class table
-│  ├─ aggregate.ts   # TabState → TabReport
-│  ├─ tab-state.ts   # per-tab counters, stored form + validation (pure)
-│  ├─ tab-store.ts   # memory cache ↔ storage.session, debounced writes
-│  ├─ resolver.ts    # caches ↔ storage.local, RIPEstat on a miss, notifies
-│  ├─ report.ts      # tab state + caches → TabReport
-│  ├─ badge.ts       # TabReport → badge text/colours (pure)
-│  ├─ tab-refresh.ts # throttled: report → badge + open popup
-│  ├─ popup-port.ts  # port: who watches which tab, retry, cache clear
-│  ├─ config.ts      # tunables: timeouts, TTLs, limits, throttles, fog, harbour
-│  ├─ guards.ts      # shared type guards
-│  ├─ in-flight.ts   # shareInFlight: one pending promise per key
-│  ├─ log.ts         # logError
-│  ├─ format.ts      # popup text: percentages, labels, flag paths (pure)
-│  ├─ harbour.ts     # scene layout: which ships, where, paint, flags (pure)
-│  ├─ settings.ts    # Settings type + validation (pure)
-│  ├─ settings-store.ts  # storage.sync read/write, onChanged watcher
-│  ├─ messages.ts
-│  └─ storage.ts
+├─ utils/            # imported as '#/utils/…' (package.json "imports"; works in Node tests, tsc and Vite)
+│  ├─ network/   ip.ts (Ip objects, masks), ripestat.ts (client, guards, limiter), in-flight.ts
+│  ├─ lookup/    cache.ts (LPM, TTL, pruning; pure), resolver.ts (caches ↔ storage.local, RIPEstat on a miss)
+│  ├─ tabs/      tab-state.ts (pure), tab-store.ts (storage.session), report.ts, tab-refresh.ts, popup-port.ts
+│  ├─ rules/     classify.ts, operators.ts, aggregate.ts (all pure)
+│  ├─ ui/        badge.ts, harbour.ts, format.ts (all pure)
+│  ├─ settings/  settings.ts (pure), settings-store.ts (storage.sync)
+│  └─ config.ts  messages.ts  log.ts  guards.ts
 ├─ tests/            # node:test, pure utils only
 ├─ public/  icon/  flags/  fonts/  licenses/
 └─ .github/workflows/release.yml

@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { aggregate, type IpInfo } from '../utils/aggregate.ts';
-import { newTabState, recordCompleted, recordError, type TabState } from '../utils/tab-state.ts';
+import { aggregate, type IpInfo } from '#/utils/rules/aggregate.ts';
+import { newTabState, recordCompleted, recordError, type TabState } from '#/utils/tabs/tab-state.ts';
 
 const CLOUDFLARE = { asn: 13335, holder: 'CLOUDFLARENET - Cloudflare, Inc.', regCountry: 'US' };
 const HETZNER = { asn: 24940, holder: 'HETZNER-AS Hetzner Online GmbH', regCountry: 'DE' };

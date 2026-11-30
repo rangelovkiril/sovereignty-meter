@@ -1,7 +1,7 @@
-import { logError } from '../../utils/log.ts';
-import type { PopupMessage } from '../../utils/messages.ts';
-import { isRegion } from '../../utils/settings.ts';
-import { getSettings, saveRegion } from '../../utils/settings-store.ts';
+import { logError } from '#/utils/log.ts';
+import type { PopupMessage } from '#/utils/messages.ts';
+import { isRegion } from '#/utils/settings/settings.ts';
+import { getSettings, saveRegion } from '#/utils/settings/settings-store.ts';
 import { byId } from './dom.ts';
 
 export function setupSettings(send: (message: PopupMessage) => void): void {

@@ -1,7 +1,7 @@
-import type { AsnInfo, IpInfo } from './aggregate.ts';
-import { CACHE } from './config.ts';
-import { isRecord, isStringOrNull } from './guards.ts';
-import { coveringPrefixes, formatCidr, isPrivate, type Ip } from './ip.ts';
+import type { AsnInfo, IpInfo } from '#/utils/rules/aggregate.ts';
+import { CACHE } from '#/utils/config.ts';
+import { isRecord, isStringOrNull } from '#/utils/guards.ts';
+import { coveringPrefixes, formatCidr, isPrivate, type Ip } from '#/utils/network/ip.ts';
 
 export interface CacheEntry {
   fetchedAt: number;

@@ -1,8 +1,8 @@
-import { classify, classifyCountry, type Classification, type Region, type Verdict } from './classify.ts';
-import { isPresent } from './guards.ts';
-import { parseIp } from './ip.ts';
-import { holderName, operatorClass, type OperatorClass } from './operators.ts';
-import type { TabState } from './tab-state.ts';
+import { classify, classifyCountry, type Classification, type Region, type Verdict } from '#/utils/rules/classify.ts';
+import { isPresent } from '#/utils/guards.ts';
+import { parseIp } from '#/utils/network/ip.ts';
+import { holderName, operatorClass, type OperatorClass } from '#/utils/rules/operators.ts';
+import type { TabState } from '#/utils/tabs/tab-state.ts';
 
 export interface AsnInfo {
   asn: number;

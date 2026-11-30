@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import type { OperatorRow } from '../utils/aggregate.ts';
-import { harbourLayout, harbourScale, paintFor } from '../utils/harbour.ts';
+import type { OperatorRow } from '#/utils/rules/aggregate.ts';
+import { harbourLayout, harbourScale, paintFor } from '#/utils/ui/harbour.ts';
 
 function row(asn: number, partial: Partial<OperatorRow>): OperatorRow {
   return {

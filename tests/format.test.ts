@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { flagPath, formatAsLine, formatRequests, formatShare } from '../utils/format.ts';
+import { flagPath, formatAsLine, formatRequests, formatShare } from '#/utils/ui/format.ts';
 
 test('shares become whole percentages', () => {
   assert.equal(formatShare(0.314), '31%');

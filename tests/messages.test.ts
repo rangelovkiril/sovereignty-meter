@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { isBackgroundMessage, isPopupMessage, unsupportedReason } from '../utils/messages.ts';
+import { isBackgroundMessage, isPopupMessage, unsupportedReason } from '#/utils/messages.ts';
 
 test('popup messages are validated', () => {
   assert.ok(isPopupMessage({ type: 'report:watch', tabId: 7 }));
