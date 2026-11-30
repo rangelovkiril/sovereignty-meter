@@ -2,8 +2,8 @@
 
 Sovereignty Meter — browser extension (WXT, TypeScript) that shows under whose
 jurisdiction the infrastructure serving the current page is. School project at
-TUES. The plan, architecture and current status live in `PLAN.md`; this file
-holds the standing rules.
+TUES. What it is and how to use it: `README.md`. Design: `docs/brand/`. This
+file holds the standing rules.
 
 ## How we work
 
@@ -29,7 +29,8 @@ holds the standing rules.
 npm ci               # install exactly from package-lock.json
 npm run dev          # Chrome with hot reload
 npm run dev:firefox  # Firefox with hot reload
-npm run build        # production build → .output/
+npm run build        # Chrome build → .output/chrome-mv3
+npx wxt build -b firefox  # Firefox build → .output/firefox-mv2
 npm run zip          # Chrome zip
 npm run zip:firefox  # Firefox zip + sources zip
 npm run typecheck    # tsc --noEmit
@@ -38,9 +39,39 @@ npm test             # node:test, pure utils in tests/
 
 Node: the version pinned in `.node-version`. npm only — no bun, pnpm or yarn.
 
-Before calling a change done: `npm run typecheck`, `npm test` and
-`npm run build` pass. If
-`wxt.config.ts` changed, inspect `.output/*/manifest.json`.
+Before calling a change done: `npm run typecheck`, `npm test` and both
+builds pass. If `wxt.config.ts` changed, inspect `.output/*/manifest.json`.
+
+## Layout
+
+```
+entrypoints/background.ts   listeners only; logic lives in utils/
+entrypoints/popup/          index.html (skeleton + scene SVG), main, render, scene, settings, dom
+utils/network/              ip (Ip objects), ripestat (client, guards, limiter), in-flight
+utils/lookup/               cache (pure), resolver (caches ↔ storage.local, RIPEstat)
+utils/tabs/                 tab-state (pure), tab-store (storage.session), report, tab-refresh, popup-port
+utils/rules/                classify, operators, aggregate (pure)
+utils/ui/                   badge, harbour, format (pure)
+utils/settings/             settings (pure), settings-store (storage.sync)
+utils/                      config (tunables), messages, log, guards
+tests/                      node:test for the pure modules
+```
+
+## Code
+
+- Import `utils` through `#/utils/…` (`package.json` `"imports"`), siblings
+  relatively. Not `@/`: Node, which runs the tests, does not know it.
+- Pure modules take their inputs (including `now`) as parameters and are
+  tested; browser and network code stays out of them.
+- Functional style: `map`/`filter`/`flatMap`/`reduce`, iterator helpers on
+  `Map`/`Set`, `Map.groupBy`, `toSorted`. No `for`/`while`.
+- IPs are parsed once on the way in and passed as `Ip` objects; canonical
+  strings only as map/storage keys and in URLs.
+- Tunable numbers (timeouts, TTLs, limits, throttles) live in `utils/config.ts`.
+- Comments only where the code cannot say it (a browser quirk, a race, a
+  non-obvious rule). No narrating comments, no file headers.
+- Prefer `?.`/`??` and truthiness for objects; keep explicit `=== null` where
+  0 or `''` are valid values.
 
 ## Hard rules
 
@@ -49,6 +80,7 @@ Before calling a change done: `npm run typecheck`, `npm test` and
   runtime `ipaddr.js`; dev `wxt`, `typescript`, `@types/node`.
 - No UI framework. The popup is vanilla TypeScript + DOM + plain CSS.
 - WXT auto-imports are disabled (`imports: false`). Always import explicitly.
+- No formatter or linter dependency; follow the existing style.
 
 **Permissions**
 - The manifest permissions are exactly: `webRequest`, `storage`, host
@@ -59,6 +91,8 @@ Before calling a change done: `npm run typecheck`, `npm test` and
 - Firefox `browser_specific_settings.gecko.data_collection_permissions` must
   stay truthful: the extension transmits server IPs of visited pages to
   RIPEstat.
+- Minimum browsers: Chrome 122 (iterator helpers, Set methods), Firefox 140
+  (built-in data collection consent). Raising them is a discussion.
 
 **Privacy and network**
 - The only external service is `stat.ripe.net`. Send only IPs, prefixes and
@@ -95,11 +129,18 @@ Before calling a change done: `npm run typecheck`, `npm test` and
 
 **Do not touch** `.output/`, `.wxt/`, `node_modules/` — they are generated.
 
-## Git
+## Git and releases
 
 - Conventional Commits, subject line only. No body, no trailers — no
   `Co-Authored-By`, no "Generated with".
-- Do not commit or push unless asked.
+- Do not commit or push unless asked. Commits and tags are SSH-signed.
+- Never rewrite commit dates.
+- Release: bump `version` in `package.json`, then push a signed tag `vX.Y.Z`.
+  `release.yml` checks tag = version, runs checks and the Trivy gate, waits for
+  approval in the `release` environment, signs the Firefox build with
+  `web-ext sign --channel unlisted` and creates the GitHub release. AMO keys
+  are secrets of that environment only.
+- CI actions are pinned by commit SHA with least-privilege `permissions`.
 
 ## AI use
 
