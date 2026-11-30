@@ -59,11 +59,14 @@ jobs:
           --api-secret "$AMO_JWT_SECRET"
           --approval-timeout 900000
 
+      - name: Name the signed build
+        run: mv .output/signed/*.xpi ".output/sovereignty-meter-$VERSION-firefox.xpi"
+
       - name: GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         run: >
           gh release create "$GITHUB_REF_NAME" --generate-notes
           ".output/sovereignty-meter-$VERSION-chrome.zip"
-          .output/signed/*.xpi
+          ".output/sovereignty-meter-$VERSION-firefox.xpi"
           ".output/sovereignty-meter-$VERSION-sources.zip"
