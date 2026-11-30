@@ -1,4 +1,4 @@
-/* Popup, 380 × 600 (Brand book: Popup). Colours from docs/brand/tokens.css. */
+/* Popup 380 × 600. Colours: docs/brand/tokens.css. */
 
 :root {
   --surface: #eef2f0;
@@ -25,8 +25,7 @@
   box-sizing: border-box;
 }
 
-/* Chrome shows a scrollbar on <html> when the content reaches the popup's
-   maximum height; only the operator list scrolls. */
+/* Chrome adds a scrollbar at the popup's maximum height; only the list scrolls. */
 html {
   overflow: hidden;
 }
@@ -48,12 +47,11 @@ body {
   display: none !important;
 }
 
-/* --- Harbour scene -------------------------------------------------------------- */
+/* Harbour scene */
 
 .scene {
   display: block;
   flex-shrink: 0;
-  /* Scene palette, day (Brand book 02); night values below. */
   --far: #b9cbc6;
   --snow: #f2f1ea;
   --ridge: #8faaa5;
@@ -100,12 +98,11 @@ body {
 .scene .mist { fill: #f4f6f4; }
 .scene .mist-bright { fill: #ffffff; }
 
-/* Ship templates: the operator's paint comes in through custom properties set
-   on each <use>; they inherit into the template. */
+/* Set per <use>, inherited by the ship template. */
 .scene .hull { fill: var(--hull); }
 .scene .boot { fill: var(--boot); }
 
-/* Night: lamp lit with its beam, stars, ships dimmed. */
+/* Night: beam, stars, dimmed ships. */
 .scene .night-only { display: none; }
 
 @media (prefers-color-scheme: dark) {
@@ -113,8 +110,7 @@ body {
   .scene .ship { filter: brightness(0.6) saturate(0.75); }
 }
 
-/* Fog: grey ships, no flags, mist bands. The mock-up is day only; at night
-   the bands take muted night tones and thin out, or they read as solid bars. */
+/* Fog. The mock-up is day only: at night the bands are muted and thinner. */
 .scene .mist-bands { display: none; }
 .scene.fog .mist-bands { display: inline; }
 
@@ -135,7 +131,7 @@ body {
   padding: 14px 20px;
 }
 
-/* --- Header: host · requests ------------------------------------------------- */
+/* Header: host · requests */
 
 .meta {
   display: flex;
@@ -153,7 +149,7 @@ body {
   white-space: nowrap;
 }
 
-/* --- Headline: jurisdiction big, location small ------------------------------ */
+/* Headline: jurisdiction big, location small */
 
 .report {
   flex-grow: 1;
@@ -191,7 +187,7 @@ body {
   color: var(--muted);
 }
 
-/* --- Operator list ------------------------------------------------------------- */
+/* Operator list */
 
 .list {
   flex-grow: 1;
@@ -214,7 +210,7 @@ body {
   margin: 0;
   padding: 0;
   list-style: none;
-  overflow-y: auto; /* scrolls when long */
+  overflow-y: auto;
   min-height: 0;
 }
 
@@ -265,12 +261,12 @@ body {
   height: 12px;
 }
 
-/* No flag (unknown country): an empty outlined box of the same size. */
+/* Unknown country. */
 .flag-none {
   box-shadow: inset 0 0 0 1px var(--rule);
 }
 
-/* --- Not-counted rows ---------------------------------------------------------- */
+/* Not-counted rows */
 
 .notes {
   margin: 0;
@@ -291,7 +287,7 @@ body {
   font-family: var(--font-data);
 }
 
-/* --- States: fog, browser page, no data ---------------------------------------- */
+/* States: fog, browser page, no data */
 
 .state {
   display: flex;
@@ -314,7 +310,7 @@ body {
   color: var(--muted);
 }
 
-/* Ink on surface: inverts by itself in the night palette. */
+/* Inverts by itself at night. */
 .pill-button {
   margin-top: 4px;
   padding: 10px 18px;
@@ -333,10 +329,9 @@ body {
   cursor: default;
 }
 
-/* --- Settings ------------------------------------------------------------------- */
+/* Settings */
 
-/* While settings are open they replace the report and state views; render.ts
-   keeps updating those underneath. */
+/* Settings cover the views; render.ts keeps updating them underneath. */
 body.settings-open .report,
 body.settings-open .state {
   display: none !important;
@@ -403,7 +398,7 @@ body.settings-open .state {
   clip-path: inset(50%);
 }
 
-/* --- Footer -------------------------------------------------------------------- */
+/* Footer */
 
 .footer {
   margin-top: auto;

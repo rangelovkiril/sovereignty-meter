@@ -289,7 +289,7 @@ sovereignty-meter/
 ├─ wxt.config.ts  tsconfig.json  package.json  package-lock.json  .node-version
 ├─ entrypoints/
 │  ├─ background.ts
-│  └─ popup/  index.html  main.ts  render.ts  scene.ts  settings.ts  style.css  fonts.css
+│  └─ popup/  index.html  main.ts  render.ts  scene.ts  settings.ts  dom.ts  style.css  fonts.css
 ├─ utils/
 │  ├─ ip.ts          # parse, normalise, isPrivate, cidrContains
 │  ├─ ripestat.ts    # client, guards, queue

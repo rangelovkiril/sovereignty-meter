@@ -1,30 +1,19 @@
-// Popup: find the active tab, open the port to the background, ask for that
-// tab's report, and render whatever arrives (see utils/messages.ts).
+// Find the active tab, open the port, watch that tab's report.
 
 import { browser, type Browser } from 'wxt/browser';
 
 import { POPUP_RECONNECT_DELAY_MS } from '../../utils/config.ts';
+import { logError } from '../../utils/log.ts';
 import { isBackgroundMessage, PORT_NAME, type PopupMessage } from '../../utils/messages.ts';
 import { markActionBusy, renderReport, renderUnsupported } from './render.ts';
 import { setupSettings } from './settings.ts';
 
-
-/** The open port; replaced when we reconnect. */
 let port: Browser.runtime.Port | null = null;
 
-function send(message: PopupMessage): void {
-  port?.postMessage(message);
-}
+const send = (message: PopupMessage) => port?.postMessage(message);
 
-/** The tab's host, if the browser shows us its URL (it doesn't on browser pages). */
-function hostOf(url: string | undefined): string {
-  if (url === undefined) return '';
-  try {
-    return new URL(url).hostname;
-  } catch {
-    return '';
-  }
-}
+/** Empty on browser pages: without `tabs` their URL is hidden from us. */
+const hostOf = (url: string | undefined) => (url !== undefined && URL.canParse(url) ? new URL(url).hostname : '');
 
 function connect(tabId: number, host: string): void {
   const current = browser.runtime.connect({ name: PORT_NAME });
@@ -36,8 +25,7 @@ function connect(tabId: number, host: string): void {
     else renderUnsupported(message.reason, host);
   });
 
-  // Chrome stopped the service worker (or it restarted): connect again. The
-  // next connect wakes it up. When the popup itself closes, this code is gone.
+  // Chrome stopped the service worker: connecting again wakes it up.
   current.onDisconnect.addListener(() => {
     port = null;
     setTimeout(() => connect(tabId, host), POPUP_RECONNECT_DELAY_MS);
@@ -49,24 +37,19 @@ function connect(tabId: number, host: string): void {
 function listenForActions(tabId: number): void {
   const button = document.getElementById('state-action');
   button?.addEventListener('click', () => {
-    const action = button.dataset.action; // set by render.ts
-    if (action === 'retry') {
-      // Fresh answers arrive as report updates and re-render the popup.
+    if (button.dataset.action === 'retry') {
       markActionBusy('Retrying…');
       send({ type: 'lookup:retry' });
-    } else if (action === 'reload') {
-      // The new page's report arrives over the port by itself.
-      markActionBusy('Reloading…');
-      browser.tabs.reload(tabId).catch((error: unknown) => console.error('Sovereignty Meter:', error));
+    } else if (button.dataset.action === 'reload') {
+      markActionBusy('Reloading…'); // the new page's report arrives over the port
+      browser.tabs.reload(tabId).catch(logError);
     }
   });
 }
 
 async function start(): Promise<void> {
-  setupSettings(send); // available on every page, browser pages included
-  // The tab's id needs no `tabs` permission; its url only shows on pages our
-  // host permission covers.
-  const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
+  setupSettings(send);
+  const [tab] = await browser.tabs.query({ active: true, currentWindow: true }); // id needs no `tabs`
   if (tab?.id === undefined) {
     renderUnsupported('restricted-url', '');
     return;
@@ -75,4 +58,4 @@ async function start(): Promise<void> {
   connect(tab.id, hostOf(tab.url));
 }
 
-start().catch((error: unknown) => console.error('Sovereignty Meter:', error));
+start().catch(logError);

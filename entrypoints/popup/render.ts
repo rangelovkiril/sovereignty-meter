@@ -1,41 +1,15 @@
-// Fills the popup's static skeleton (index.html) from a report. Everything
-// from RIPEstat goes in through textContent, never innerHTML.
+// Fills the static skeleton in index.html from a report.
 
 import type { OperatorRow, TabReport } from '../../utils/aggregate.ts';
 import { isFog } from '../../utils/badge.ts';
-import {
-  flagPath,
-  formatAsLine,
-  formatRequests,
-  formatShare,
-  REGION_LABELS,
-  REGION_SHORT,
-} from '../../utils/format.ts';
+import { flagPath, formatAsLine, formatRequests, formatShare, REGION_LABELS, REGION_SHORT } from '../../utils/format.ts';
 import type { UnsupportedReason } from '../../utils/messages.ts';
+import { byId, element } from './dom.ts';
 import { drawScene } from './scene.ts';
 
 /** What the state button does; main.ts acts on it. */
 export type StateAction = 'retry' | 'reload';
 
-/** getElementById that fails loudly if index.html and this file disagree. */
-function byId(id: string): HTMLElement {
-  const element = document.getElementById(id);
-  if (element === null) throw new Error(`popup: #${id} missing`);
-  return element;
-}
-
-function element<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  className: string,
-  text?: string,
-): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag);
-  node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
-
-/** A flag image, or an empty box when the country is unknown. */
 function flag(country: string | null, size: 'large' | 'small'): HTMLElement {
   const box = element('span', `flag flag-${size} flag-none`);
   box.title = 'Unknown';
@@ -44,20 +18,18 @@ function flag(country: string | null, size: 'large' | 'small'): HTMLElement {
 
   const image = element('img', `flag flag-${size}`);
   image.src = path;
-  image.alt = country.toUpperCase();
-  image.title = country.toUpperCase();
-  // A code we have no file for (e.g. a non-ISO one): fall back to the box.
-  image.addEventListener('error', () => image.replaceWith(box), { once: true });
+  image.alt = image.title = country.toUpperCase();
+  image.addEventListener('error', () => image.replaceWith(box), { once: true }); // no file for that code
   return image;
 }
 
 function operatorItem(row: OperatorRow): HTMLLIElement {
-  const item = element('li', 'operator');
   const name = element('div', '');
   name.append(
     element('div', 'operator-name', row.holder ?? `AS${row.asn}`),
     element('div', 'operator-as', formatAsLine(row.asn, row.otherAsns, row.operatorClass)),
   );
+  const item = element('li', 'operator');
   item.append(
     flag(row.jurisdictionCountry, 'large'),
     name,
@@ -79,15 +51,10 @@ function setHeader(host: string, right: string): void {
 }
 
 function setFooter(report: TabReport | null): void {
-  if (report === null) {
-    byId('footer-info').textContent = '';
-    return;
-  }
-  const ipv6 = report.ipv6Share === null ? 'IPv6 –' : `IPv6 ${formatShare(report.ipv6Share)}`;
-  byId('footer-info').textContent = `${ipv6} · ${REGION_LABELS[report.region]}`;
+  byId('footer-info').textContent =
+    report === null ? '' : `IPv6 ${formatShare(report.ipv6Share)} · ${REGION_LABELS[report.region]}`;
 }
 
-/** Shows the state block instead of the report. */
 function showState(title: string, text: string, action: { label: string; does: StateAction } | null): void {
   byId('report').hidden = true;
   byId('state').hidden = false;
@@ -120,19 +87,19 @@ export function renderReport(report: TabReport): void {
   byId('jurisdiction-label').textContent = `${region} jurisdiction`;
   byId('location').textContent = formatShare(report.locationInShare);
   byId('location-label').textContent = `${region} location`;
-
   byId('operators').replaceChildren(...report.operators.map(operatorItem));
 
   // What is left out of the percentages, and why. Unresolved always shows.
-  const notes: HTMLLIElement[] = [];
-  if (report.pendingRequests > 0) notes.push(noteItem('Looking up, not counted yet', report.pendingRequests));
-  notes.push(noteItem('Unresolved, not counted', report.unresolvedRequests));
-  if (report.localRequests > 0) notes.push(noteItem('Local network, not counted', report.localRequests));
-  if (report.noIpRequests > 0) notes.push(noteItem('No server IP, not counted', report.noIpRequests));
-  if (report.inheritedRequests > 0) {
-    notes.push(noteItem('Cached, counted for their host', report.inheritedRequests));
-  }
-  byId('notes').replaceChildren(...notes);
+  const notes = [
+    { label: 'Looking up, not counted yet', count: report.pendingRequests },
+    { label: 'Unresolved, not counted', count: report.unresolvedRequests, always: true },
+    { label: 'Local network, not counted', count: report.localRequests },
+    { label: 'No server IP, not counted', count: report.noIpRequests },
+    { label: 'Cached, counted for their host', count: report.inheritedRequests },
+  ];
+  byId('notes').replaceChildren(
+    ...notes.filter(({ count, always }) => always || count > 0).map(({ label, count }) => noteItem(label, count)),
+  );
 }
 
 function renderFog(report: TabReport): void {
@@ -141,15 +108,14 @@ function renderFog(report: TabReport): void {
   setFooter(report);
   showState(
     'Fog over the harbour',
-    'RIPEstat isn’t answering, so we can’t see whose flags these ships fly. ' +
-      'Nothing is counted until the fog lifts.',
+    'RIPEstat isn’t answering, so we can’t see whose flags these ships fly. Nothing is counted until the fog lifts.',
     { label: 'Retry', does: 'retry' },
   );
 }
 
-/** `host` is the tab's host when the browser lets us see it (not on browser pages). */
+/** `host` is empty on browser pages: the browser doesn't show us their URL. */
 export function renderUnsupported(reason: UnsupportedReason, host: string): void {
-  drawScene([], false); // empty harbour
+  drawScene([], false);
   setFooter(null);
   if (reason === 'restricted-url') {
     setHeader(host, 'browser page');
@@ -168,7 +134,7 @@ export function renderUnsupported(reason: UnsupportedReason, host: string): void
   }
 }
 
-/** After a click: no double clicks while the background works on it. */
+/** No double clicks while the background works on it. */
 export function markActionBusy(label: string): void {
   const button = byId('state-action');
   if (button instanceof HTMLButtonElement) {
