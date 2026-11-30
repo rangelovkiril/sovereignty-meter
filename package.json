@@ -2,6 +2,7 @@
   "name": "sovereignty-meter",
   "version": "0.1.0",
   "description": "Shows under whose jurisdiction the infrastructure serving the current page is.",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "imports": {
