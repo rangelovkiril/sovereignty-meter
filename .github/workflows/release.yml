@@ -10,6 +10,7 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-24.04
+    environment: release # AMO keys live here, released only to v* tags
     permissions:
       contents: write # create the GitHub release
     steps:
